@@ -2,11 +2,11 @@
 
 <div align="center">
 
-  <img src="./docs/penguin-letters.png" width="340" alt="거친 낙서 두 장. 위: SAVE 때문에 늘어난 버튼이 옆 버튼을 화면 밖으로 밀어 테두리가 찢어졌다. 아래: 같은 화면이 멀쩡하고, SAVE 가 두 줄로 쌓여 다른 버튼과 같은 크기의 버튼 안에 들어가 있다." />
+  <img src="./docs/penguin-pair.png" width="560" alt="거친 낙서 네 장이 두 줄로 놓였다. 왼쪽은 글자: SAVE 때문에 늘어난 버튼이 옆 버튼을 화면 밖으로 밀어 테두리가 찢어졌고, 아래는 같은 화면이 멀쩡하며 SAVE 가 두 줄로 쌓여 원래 크기의 버튼 안에 들어가 있다. 오른쪽은 같은 두 장면인데 글자 대신 펭귄 네 마리다: 한 줄로 서면 화면이 찢어지고, 머리를 맞대고 뭉치면 들어간다." />
 
 </div>
 
-<p align="center"><sub>뭉치기 전, 그리고 후.</sub></p>
+<p align="center"><sub>뭉치기 전, 그리고 후. 왼쪽은 글자들, 오른쪽은 글자들의 속마음.</sub></p>
 
 <h1 align="center">Huddle up plz, penguin letters.</h1>
 

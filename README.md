@@ -2,11 +2,11 @@
 
 <div align="center">
 
-  <img src="./docs/penguin-letters.png" width="340" alt="Two rough sketches. Top: a button stretched by the word SAVE shoves its neighbour through the edge of the screen, tearing it. Bottom: the same screen intact, with SAVE stacked in two rows inside a button the same size as the others." />
+  <img src="./docs/penguin-pair.png" width="560" alt="Four rough sketches in two columns. Left, with letters: a button stretched by the word SAVE shoves its neighbour through the edge of the screen, tearing it; below, the same screen intact with SAVE stacked in two rows inside a button of the original size. Right, the same two scenes with four penguins instead of letters: standing in a row they tear the screen, huddled head to head they fit." />
 
 </div>
 
-<p align="center"><sub>Before the huddle, and after.</sub></p>
+<p align="center"><sub>Before the huddle, and after. Left: the letters. Right: what they are thinking.</sub></p>
 
 <h1 align="center">Huddle up plz, penguin letters.</h1>
 
