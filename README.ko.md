@@ -19,14 +19,14 @@
 </div>
 
 <p align="center">
-  <a href="https://justicehwan.github.io/plz-penguin-letters/"><img src="./docs/demo-button.ko.svg" width="270" alt="▶ 데모 직접 눌러 보기" /></a>
+  <a href="https://justicehwan.github.io/plz-penguin-letters/?base=ko"><img src="./docs/demo-button.ko.svg" width="270" alt="▶ 데모 직접 눌러 보기" /></a>
 </p>
 
 &nbsp;
 
 <div align="center">
 
-  <img src="./docs/demo.gif" width="760" alt="한국어로 디자인한 버튼을 영어, 프랑스어, 독일어, 베트남어로 바꾼다. 전: 버튼이 커지다 잘린다. plz-penguin-letters 를 쓰면: 버튼은 크기 그대로고, 글자들이 뭉친다." />
+  <img src="./docs/demo.ko.gif" width="760" alt="한국어로 디자인한 버튼을 영어, 프랑스어, 독일어, 베트남어로 바꾼다. 전: 버튼이 커지다 잘린다. plz-penguin-letters 를 쓰면: 버튼은 크기 그대로고, 글자들이 뭉친다." />
 
 </div>
 
@@ -73,15 +73,15 @@ installPenguinLetters({ base: ko, text: fr });
 
 **탭** — 전에도 다섯 개, 후에도 다섯 개. `Benachrichtigungen` 18글자도 그 안에 다 들어 있다.
 
-<img src="./docs/demo-tabs.gif" width="760" alt="탭 바. 전: 긴 번역이 뒤쪽 탭을 화면 밖으로 민다. 후: 탭 다섯 개가 제자리에 있고 글자는 훨씬 작다." />
+<img src="./docs/demo-tabs.ko.gif" width="760" alt="탭 바. 전: 긴 번역이 뒤쪽 탭을 화면 밖으로 민다. 후: 탭 다섯 개가 제자리에 있고 글자는 훨씬 작다." />
 
 **표 머리글** — 열이 움직이지 않는다. 이렇게 평온했던 적이 없다.
 
-<img src="./docs/demo-table.gif" width="760" alt="표. 전: 머리글이 길어져 열이 넓어지다 마지막 열이 잘린다. 후: 열이 움직이지 않는다." />
+<img src="./docs/demo-table.ko.gif" width="760" alt="표. 전: 머리글이 길어져 열이 넓어지다 마지막 열이 잘린다. 후: 열이 움직이지 않는다." />
 
 **큰 낱말 하나 (칸 테두리 표시)** — 뭉친 속을 들여다본 모습.
 
-<img src="./docs/demo-word.gif" width="760" alt="120px 의 「설정」. 두 글자가 각각 한 칸이고, Settings · Paramètres · Einstellungen 이 그 안에 쌓인다." />
+<img src="./docs/demo-word.ko.gif" width="760" alt="120px 의 「설정」. 두 글자가 각각 한 칸이고, Settings · Paramètres · Einstellungen 이 그 안에 쌓인다." />
 
 ## 쓰는 법
 

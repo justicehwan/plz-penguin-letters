@@ -5,6 +5,7 @@
 <title>plz-penguin-letters · demo</title>
 <!--
   공개 데모(GitHub Pages) — 같은 화면을 둘 놓고 언어를 바꿔 본다. 왼쪽은 그대로, 오른쪽은 `installPenguinLetters()` 를 설치한 쪽.
+  화면을 디자인한 언어는 영어(기본)와 한국어(`?base=ko`) 둘이다 — 그 언어의 글에 딱 맞게 글자 크기를 잡아 둔다.
   리드미의 움짤도 이 화면을 찍는다: `?shot&scene=이름` 으로 열면 그 장면만 800×450 에 맞춰 보이고, `window.__demo` 로 언어를 바꾼다(scripts/record-demo.mjs).
 -->
 <style>
@@ -39,6 +40,11 @@
   th { padding: 0 9px 10px; font: 700 22px/1 system-ui, sans-serif; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
   td { padding: 10px 9px 0; font-size: 15px; text-align: right; color: var(--mute); white-space: nowrap; }
   .word { font: 800 120px/1 system-ui, sans-serif; white-space: nowrap; }
+  /* 영어로 디자인한 화면 — 영어 글이 딱 들어가는 크기. */
+  .base-en .btn { font-size: 17px; }
+  .base-en .tabs a { padding: 16px 8px; font-size: 13px; }
+  .base-en th { padding: 0 7px 10px; font-size: 12px; }
+  .base-en td { padding: 10px 7px 0; }
   @media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
 
   /* 움짤 찍기 — 한 장면만, 800×450 에. */
@@ -53,7 +59,7 @@
   <header>
     <h1>Huddle up plz, penguin letters.</h1>
     <p class="lead">
-      The screens below were designed in Korean. Switch the language and watch the left side break.
+      The screens below were designed in <b id="designed"></b> (<a id="other"></a>). Switch the language and watch the left side break.
       The right side has <code>installPenguinLetters()</code>.
       <a href="./playground.html">Try your own words →</a>
     </p>
@@ -68,11 +74,11 @@
   const LANGS = { ko: "한국어", en: "English", fr: "Français", de: "Deutsch", vi: "Tiếng Việt" };
   // 실제 서비스에서 쓰는 번역만 넣는다 — 길어 보이게 지어내지 않는다.
   const TEXT = {
-    ko: { save: "저장", cancel: "취소", remove: "삭제", download: "다운로드", share: "공유", home: "홈", search: "검색", alerts: "알림", settings: "설정", profile: "프로필", qty: "수량", price: "가격", discount: "할인", shipping: "배송", total: "합계" },
-    en: { save: "Save", cancel: "Cancel", remove: "Delete", download: "Download", share: "Share", home: "Home", search: "Search", alerts: "Notifications", settings: "Settings", profile: "Profile", qty: "Quantity", price: "Price", discount: "Discount", shipping: "Shipping", total: "Total" },
-    fr: { save: "Enregistrer", cancel: "Annuler", remove: "Supprimer", download: "Télécharger", share: "Partager", home: "Accueil", search: "Rechercher", alerts: "Notifications", settings: "Paramètres", profile: "Profil", qty: "Quantité", price: "Prix", discount: "Remise", shipping: "Livraison", total: "Total" },
-    de: { save: "Speichern", cancel: "Abbrechen", remove: "Löschen", download: "Herunterladen", share: "Teilen", home: "Startseite", search: "Suchen", alerts: "Benachrichtigungen", settings: "Einstellungen", profile: "Profil", qty: "Menge", price: "Preis", discount: "Rabatt", shipping: "Versand", total: "Gesamt" },
-    vi: { save: "Lưu", cancel: "Hủy", remove: "Xóa", download: "Tải xuống", share: "Chia sẻ", home: "Trang chủ", search: "Tìm kiếm", alerts: "Thông báo", settings: "Cài đặt", profile: "Hồ sơ", qty: "Số lượng", price: "Giá", discount: "Giảm giá", shipping: "Vận chuyển", total: "Tổng" },
+    ko: { word: "설정", save: "저장", cancel: "취소", remove: "삭제", download: "다운로드", share: "공유", home: "홈", search: "검색", alerts: "알림", settings: "설정", profile: "프로필", qty: "수량", price: "가격", discount: "할인", shipping: "배송", total: "합계" },
+    en: { word: "FAQ", save: "Save", cancel: "Cancel", remove: "Delete", download: "Download", share: "Share", home: "Home", search: "Search", alerts: "Notifications", settings: "Settings", profile: "Profile", qty: "Quantity", price: "Price", discount: "Discount", shipping: "Shipping", total: "Total" },
+    fr: { word: "Foire aux questions", save: "Enregistrer", cancel: "Annuler", remove: "Supprimer", download: "Télécharger", share: "Partager", home: "Accueil", search: "Rechercher", alerts: "Notifications", settings: "Paramètres", profile: "Profil", qty: "Quantité", price: "Prix", discount: "Remise", shipping: "Livraison", total: "Total" },
+    de: { word: "Häufig gestellte Fragen", save: "Speichern", cancel: "Abbrechen", remove: "Löschen", download: "Herunterladen", share: "Teilen", home: "Startseite", search: "Suchen", alerts: "Benachrichtigungen", settings: "Einstellungen", profile: "Profil", qty: "Menge", price: "Preis", discount: "Rabatt", shipping: "Versand", total: "Gesamt" },
+    vi: { word: "Câu hỏi thường gặp", save: "Lưu", cancel: "Hủy", remove: "Xóa", download: "Tải xuống", share: "Chia sẻ", home: "Trang chủ", search: "Tìm kiếm", alerts: "Thông báo", settings: "Cài đặt", profile: "Hồ sơ", qty: "Số lượng", price: "Giá", discount: "Giảm giá", shipping: "Vận chuyển", total: "Tổng" },
   };
   const bars = (...widths) => widths.map((width) => `<div class="bar" style="width:${width}%"></div>`).join("");
   const keyed = (tag, cls, keys) => keys.map((key) => `<${tag} class="${cls[key] ?? cls.all ?? ""}" data-k="${key}"></${tag}>`).join("");
@@ -102,13 +108,23 @@
   const shot = new URLSearchParams(location.search);
   const only = shot.get("scene") ?? "buttons";
   if (shot.has("shot")) document.body.classList.add("shot");
+  /** 화면을 디자인한 언어 — 맨 앞에 두고, 나머지 언어로 바꿔 본다. 영어 화면에서 한국어는 늘 더 짧아 뺀다. */
+  const base = shot.get("base") === "ko" ? "ko" : "en";
+  const order = Object.keys(LANGS).filter((code) => code !== base && code !== "ko");
+  order.unshift(base);
+  document.body.classList.add(`base-${base}`);
+  designed.textContent = LANGS[base];
+  other.textContent = `switch to ${base === "ko" ? "English" : "한국어"}`;
+  other.href = base === "ko" ? "./" : "./?base=ko";
+  // 큰 낱말 — 한국어 화면은 「설정」, 영어 화면은 「FAQ」.
+  if (base === "ko") for (const code of order) TEXT[code].word = TEXT[code].settings;
   scenes.innerHTML = Object.entries(SCENES)
     .map(([name, { title, html }]) => `<section class="scene${name === only ? " on" : ""}"><h2>${title}</h2><div class="pair">
       <figure class="plain"><figcaption>Before</figcaption><div class="ui">${html}</div></figure>
       <figure><figcaption>With plz-penguin-letters</figcaption><div class="ui">${html}</div></figure>
     </div></section>`)
     .join("");
-  langs.innerHTML = Object.entries(LANGS).map(([code, name]) => `<button type="button" data-lang="${code}">${name}</button>`).join("");
+  langs.innerHTML = order.map((code) => `<button type="button" data-lang="${code}">${LANGS[code]}</button>`).join("");
 
   let uninstall = () => {};
   function set(lang) {
@@ -116,14 +132,14 @@
     document.documentElement.lang = lang;
     for (const button of langs.children) button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
     for (const el of document.querySelectorAll("[data-k]")) el.textContent = TEXT[lang][el.dataset.k];
-    for (const el of document.querySelectorAll("[data-word]")) el.textContent = TEXT[lang].settings;
-    const stop = installPenguinLetters({ base: TEXT.ko, text: TEXT[lang], include: "[data-k]", exclude: ".plain" });
+    for (const el of document.querySelectorAll("[data-word]")) el.textContent = TEXT[lang].word;
+    const stop = installPenguinLetters({ base: TEXT[base], text: TEXT[lang], include: "[data-k]", exclude: ".plain" });
     // 큰 낱말은 칸 테두리를 보여 주려고 따로 부른다.
     const word = document.querySelector("figure:not(.plain) [data-word]");
-    const undo = penguinLetters(word, { base: TEXT.ko.settings, text: TEXT[lang].settings, debug: true });
+    const undo = penguinLetters(word, { base: TEXT[base].word, text: TEXT[lang].word, debug: true });
     uninstall = () => (undo(), stop());
   }
   langs.onclick = (event) => event.target.dataset.lang && set(event.target.dataset.lang);
-  set("ko");
-  window.__demo = { scenes: Object.keys(SCENES), langs: Object.keys(LANGS), set };
+  set(base);
+  window.__demo = { scenes: Object.keys(SCENES), langs: order, set };
 </script>

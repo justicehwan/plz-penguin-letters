@@ -26,7 +26,7 @@
 
 <div align="center">
 
-  <img src="./docs/demo.gif" width="760" alt="Buttons designed in Korean, switched to English, French, German and Vietnamese. Before: the buttons grow and get cut off. With plz-penguin-letters: every button keeps its size, and the letters huddle." />
+  <img src="./docs/demo.gif" width="760" alt="Buttons designed in English, switched to French, German and Vietnamese. Before: the buttons grow and get cut off. With plz-penguin-letters: every button keeps its size, and the letters huddle." />
 
 </div>
 
@@ -38,10 +38,10 @@ npm install plz-penguin-letters
 
 ```js
 import { installPenguinLetters } from "plz-penguin-letters";
-import ko from "./locales/ko.json"; // the language the screens were designed in
+import en from "./locales/en.json"; // the language the screens were designed in
 import fr from "./locales/fr.json"; // the long one
 
-installPenguinLetters({ base: ko, text: fr });
+installPenguinLetters({ base: en, text: fr });
 ```
 
 One line at the top of your app. Your layout will never break again.
@@ -50,7 +50,7 @@ One line at the top of your app. Your layout will never break again.
 
 You design a screen in one language. Everything fits. Then the German translation arrives.
 
-`설정` was two letters. `Einstellungen` is thirteen. The button grows, the tab bar falls off the screen, the table header shoves its column into the next postcode.
+`Settings` was eight letters. `Einstellungen` is thirteen. `FAQ` was three, and the French for it is `Foire aux questions`. The button grows, the tab bar falls off the screen, the table header shoves its column into the next postcode.
 
 Most people fix this with flexible layouts, shorter copy, or a long meeting. We asked the penguins.
 
@@ -63,8 +63,8 @@ Letters can do that too.
 Each letter of the original word becomes a cell. The translation is chopped up by letter count, stacked in rows, and narrowed until it fits. The box the word takes up does not change by a single pixel.
 
 ```
-눈치          →   PERC EPT
-(2 letters)       IVEN ESS      perceptiveness, all 14 letters present
+FAQ           →   FOI RE  AUX
+(3 letters)        QUE STI ONS     "Foire aux questions", all of it
 ```
 
 Not one letter is dropped, and not one pixel moves.
@@ -81,7 +81,7 @@ Not one letter is dropped, and not one pixel moves.
 
 **One big word, with the cells outlined** — a look inside the huddle.
 
-<img src="./docs/demo-word.gif" width="760" alt="The word 설정 at 120px. Each of its two letters is a cell, and Settings, Paramètres and Einstellungen are stacked inside them." />
+<img src="./docs/demo-word.gif" width="760" alt="The word FAQ at 120px. Each of its three letters is a cell, and Foire aux questions, Häufig gestellte Fragen and Câu hỏi thường gặp are stacked inside them." />
 
 ## Usage
 
@@ -90,10 +90,10 @@ There are three ways to tell it what the original word was.
 ### 1. Translation files
 
 ```js
-installPenguinLetters({ base: ko, text: fr });
+installPenguinLetters({ base: en, text: fr });
 ```
 
-The two files are matched by key (nested keys are fine). When a button shows `Enregistrer` and the same key in `ko.json` says `저장`, the button gets the footprint of `저장`.
+The two files are matched by key (nested keys are fine). When a button shows `Enregistrer` and the same key in `en.json` says `Save`, the button gets the footprint of `Save`.
 
 When the language changes, call it again with the new file. The previous install cleans up after itself.
 
@@ -102,13 +102,13 @@ When the language changes, call it again with the new file. The previous install
 No translation files? Hand over the pairs yourself — shown text on the left, original on the right.
 
 ```js
-installPenguinLetters({ pairs: { "Save changes": "저장", Settings: "설정" } });
+installPenguinLetters({ pairs: { Enregistrer: "Save", Paramètres: "Settings" } });
 ```
 
 ### 3. An attribute
 
 ```html
-<span data-penguin-letters="눈치">perceptiveness</span>
+<span data-penguin-letters="FAQ">Foire aux questions</span>
 ```
 
 ```js
@@ -122,7 +122,7 @@ An element with the attribute is always handled, wherever it is.
 ```js
 import { penguinLetters } from "plz-penguin-letters";
 
-const undo = penguinLetters(element, { base: "눈치", text: "perceptiveness" });
+const undo = penguinLetters(element, { base: "FAQ", text: "Foire aux questions" });
 ```
 
 ### React
@@ -130,17 +130,17 @@ const undo = penguinLetters(element, { base: "눈치", text: "perceptiveness" })
 There is no React package. Penguins travel light.
 
 ```tsx
-useEffect(() => installPenguinLetters({ base: ko, text: messages }), [messages]);
+useEffect(() => installPenguinLetters({ base: en, text: messages }), [messages]);
 ```
 
 Both functions return a function that puts everything back and lets the letters spread out again.
 
 ## Who gets to roam free
 
-- A translation that is not wider than the original (`확인` → `OK`). Short penguins roam free.
+- A translation that is not wider than the original (`Cancel` → `Hủy`). Short penguins roam free.
 - Elements with anything other than plain text inside (an icon next to the label, a link inside a sentence). Wrap the label in a `<span>` if you want it huddled too.
 - Anything outside `include`, and anything inside `exclude`.
-- A text that maps to two different originals (`Fermer` for both `닫기` and `종료`). It can't guess; mark those with the attribute.
+- A text that maps to two different originals (`Fermer` for both `Close` and `Quit`). It can't guess; mark those with the attribute.
 
 ## Options
 
@@ -172,7 +172,7 @@ The idea is playful. The implementation is not kidding.
 - **It follows changes.** Elements added later are picked up, text rewritten by your framework is laid out again, and everything is recalculated when the element is resized or a web font finishes loading.
 - **Server rendering**: calling it where there is no `document` does nothing.
 - **Tested** on Chromium, Firefox and WebKit, Needs `Intl.Segmenter`.
-- **Words are cut by letter count**, not by syllable. `PERC / IVEN` is not where a dictionary would hyphenate. Penguins do not hyphenate.
+- **Words are cut by letter count**, not by syllable. `FOI / RE` is not where a dictionary would hyphenate. Penguins do not hyphenate.
 
 ## FAQ
 
