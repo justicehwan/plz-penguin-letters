@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>plz-penguin-letters · 설치 시험장</title>
+<body style="margin: 40px; font: 400 24px system-ui, sans-serif">
+  <p><button id="save">Enregistrer</button> <button id="ok">OK</button> <button id="icon"><i>★</i> Enregistrer</button></p>
+  <p id="para">Enregistrer</p>
+  <p><span id="marked" data-penguin-letters="눈치">perceptiveness</span></p>
+  <div id="skip"><button id="skipped">Enregistrer</button></div>
+  <div id="later"></div>
+  <script type="module">
+    import { installPenguinLetters } from "../src/index.ts";
+    window.installPenguinLetters = installPenguinLetters;
+  </script>
+</body>
+</html>

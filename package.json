@@ -6,8 +6,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "dev": "vite --open /playground.html",
     "build": "node scripts/build.mjs",
-    "test": "node --test",
+    "test": "node --test && playwright test",
     "prepublishOnly": "npm test && npm run build"
   },
   "sideEffects": false,
@@ -31,6 +32,8 @@
   "module": "./dist/esm/index.js",
   "types": "./dist/cjs/index.d.ts",
   "devDependencies": {
-    "typescript": "~7.0.2"
+    "@playwright/test": "^1.65.2",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.1"
   }
 }

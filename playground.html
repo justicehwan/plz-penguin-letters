@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>plz-penguin-letters · 놀이터</title>
+<style>
+  :root { --bg: #f6f6f7; --card: #fff; --fg: #111; --mute: #6b7280; --line: #d9d9de; --accent: #2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111315; --card: #1a1b1e; --fg: #f4f4f5; --mute: #9ca3af; --line: #3a3b40; --accent: #7aa7ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 20px 64px; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--mute); }
+  .lead { margin: 0 0 24px; color: var(--mute); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .inputs { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+  label { display: block; font-size: 13px; color: var(--mute); }
+  input[type="text"] {
+    display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font: inherit; font-size: 18px;
+    color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chips button {
+    padding: 4px 10px; font: inherit; font-size: 13px; color: var(--fg); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  }
+  .chips button:hover { border-color: var(--accent); }
+  .options { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 14px; }
+  .options label { display: flex; gap: 8px; align-items: center; }
+  .stage { overflow-x: auto; padding: 8px 0 12px; }
+  .big { display: inline-block; font-weight: 700; line-height: 1; white-space: nowrap; outline: 1px dashed var(--line); }
+  .note { margin: 4px 0 0; font-size: 13px; color: var(--mute); }
+  .sizes { display: grid; grid-template-columns: auto 1fr 1fr; gap: 12px 24px; align-items: center; }
+  .sizes .head { font-size: 13px; color: var(--mute); }
+  .pill { display: inline-flex; align-items: center; padding: 0.5em 0.9em; border: 1px solid var(--line); border-radius: 0.5em; background: var(--bg); font-weight: 700; line-height: 1; white-space: nowrap; }
+  @media (max-width: 640px) { .inputs { grid-template-columns: 1fr; } }
+  #swap { align-self: end; padding: 10px 12px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .inputs { grid-template-columns: 1fr 2fr auto; }
+  .stage { position: relative; }
+  /* 기준 글을 결과 위에 겹쳐 본다 — 획의 위치가 맞는지 견준다. */
+  #shadow { position: absolute; left: 0; top: 8px; outline: none; color: #e11d48; opacity: 0.35; pointer-events: none; }
+  @media (max-width: 640px) { .inputs { grid-template-columns: 1fr; } }
+</style>
+
+<main>
+  <h1>plz-penguin-letters</h1>
+  <p class="lead">기준 글의 한 글자를 한 칸으로 보고, 넣을 글을 그 칸에 나눠 넣습니다. 전체 크기는 기준 글과 같습니다. 어느 언어든 됩니다.</p>
+
+  <section class="card">
+    <div class="inputs">
+      <label>기준 글 (크기를 정함) <input type="text" id="base" value="눈치" autocomplete="off"></label>
+      <label>넣을 글 <input type="text" id="text" value="perceptiveness" autocomplete="off"></label>
+      <button type="button" id="swap">⇄ 서로 바꾸기</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="options">
+      <label>글자 크기 <input type="range" id="size" min="24" max="220" value="160"> <span id="sizeOut"></span></label>
+      <label>줄 수 (맨 왼쪽이 자동) <input type="range" id="rows" min="0" max="3" value="0"> <span id="rowsOut"></span></label>
+      <label>칸 사이 틈 (0이면 칸 테두리에 닿음) <input type="range" id="cellGap" min="0" max="30" value="0"> <span id="cellGapOut"></span></label>
+      <label>줄 사이 틈 (0이면 위아래 줄이 맞닿음) <input type="range" id="lineGap" min="0" max="30" value="8"> <span id="lineGapOut"></span></label>
+      <label>가로로 좁히는 한도 (낮추면 글자가 커지고 길쭉해짐) <input type="range" id="squeeze" min="30" max="100" value="50"> <span id="squeezeOut"></span></label>
+      <label><input type="checkbox" id="spread" checked> 짧은 줄은 자간을 조금 벌리기</label>
+      <label><input type="checkbox" id="uppercase" checked> 대문자로</label>
+      <label><input type="checkbox" id="down"> 칸마다 아래로 읽기 (끄면 가로로 이어 읽기)</label>
+      <label><input type="checkbox" id="debug"> 칸 테두리 보기</label>
+      <label><input type="checkbox" id="overlay"> 기준 글 겹쳐 보기</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>기준 글</h2>
+    <div class="stage"><span class="big" id="baseBig"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>넣을 글 그대로 (같은 글자 크기)</h2>
+    <div class="stage"><span class="big" id="textBig"></span></div>
+    <p class="note" id="textNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>합친 결과</h2>
+    <div class="stage"><span class="big" id="result"></span><span class="big" id="shadow" hidden></span></div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <section class="card">
+    <h2>실제 화면 크기로 보기</h2>
+    <div class="sizes" id="sizes"></div>
+  </section>
+</main>
+
+<script type="module">
+  // 놀이터 — 라이브러리 소스를 그대로 불러 쓴다(`npm run dev`). 여기에는 계산이 없다.
+  import { penguinLetters } from "./src/index.ts";
+
+  const EXAMPLES = [
+    ["눈치", "perceptiveness"],
+    ["저장", "save"],
+    ["설정", "settings"],
+    ["국제화", "internationalization"],
+    ["확인", "confirm"],
+    ["비밀번호", "password"],
+    ["다운로드", "download"],
+    ["눈치", "reading the room"],
+    // 화면에서 자주 보는 낱말 — 영어가 훨씬 긴 것.
+    ["알림", "notifications"],
+    ["인증", "authentication"],
+    ["추천", "recommendations"],
+    ["구독", "subscription"],
+    ["가입", "registration"],
+    ["권한", "permissions"],
+    ["맞춤", "personalization"],
+    ["약관", "terms and conditions"],
+    ["접근성", "accessibility"],
+    ["문의", "contact us"],
+    // 다른 언어 — 대문자가 없는 글자(일본어·중국어)는 그대로 들어간다.
+    ["설정", "paramètres"],
+    ["저장", "enregistrer"],
+    ["다운로드", "télécharger"],
+    ["인증", "authentification"],
+    ["구독", "đăng ký"],
+    ["약관", "điều khoản và điều kiện"],
+    ["비밀번호", "mật khẩu"],
+    ["눈치", "tinh ý"],
+    ["문의", "お問い合わせ"],
+    ["알림", "お知らせ"],
+    ["다운로드", "ダウンロード"],
+    ["눈치", "空気を読む"],
+    ["눈치", "察言观色"],
+    ["맞춤", "个性化"],
+    // 모든 조각의 폭이 같다 — 조각이 칸을 꽉 채웠을 때 칸 사이 틈이 어떻게 보이는지 본다.
+    ["꽉참", "mwmwmwmwmwmwmwmw"],
+  ];
+  const $ = (id) => document.getElementById(id);
+  /** 작은 크기 보기에 걸어 둔 것들 — 다시 그릴 때 걷는다. */
+  let undos = [];
+
+  function draw() {
+    const base = $("base").value.trim();
+    const text = $("text").value.trim();
+    const fontSize = Number($("size").value);
+    const options = {
+      base,
+      text,
+      rows: Number($("rows").value) || undefined,
+      cellGap: Number($("cellGap").value) / 100,
+      lineGap: Number($("lineGap").value) / 100,
+      squeeze: Number($("squeeze").value) / 100,
+      spread: $("spread").checked ? 0.08 : 0,
+      uppercase: $("uppercase").checked,
+      down: $("down").checked,
+    };
+    $("sizeOut").textContent = `${fontSize}px`;
+    $("cellGapOut").textContent = `${$("cellGap").value}%`;
+    $("lineGapOut").textContent = `${$("lineGap").value}%`;
+    $("squeezeOut").textContent = options.squeeze.toFixed(2);
+    for (const id of ["baseBig", "textBig", "result", "shadow"]) $(id).style.fontSize = `${fontSize}px`;
+    $("baseBig").textContent = $("shadow").textContent = base;
+    $("textBig").textContent = options.uppercase ? text.toUpperCase() : text;
+    $("shadow").hidden = !$("overlay").checked;
+    for (const undo of undos) undo();
+    undos = [];
+    $("sizes").replaceChildren();
+    penguinLetters($("result"), { ...options, debug: $("debug").checked });
+    if (!base || !text) {
+      $("note").textContent = "기준 글과 넣을 글을 모두 입력하세요.";
+      $("textNote").textContent = $("rowsOut").textContent = "";
+      return;
+    }
+    // 고른 배치는 라이브러리가 상자에 남긴 표시에서 읽는다.
+    const box = $("result").firstElementChild;
+    const [grid, size, squeeze] = box.getAttribute("data-penguin-plan").split(" ");
+    const [cols, rows] = grid.split("x").map(Number);
+    const cells = [...box.lastElementChild.children].map((cell) => [...cell.children].map((line) => line.textContent));
+    $("rowsOut").textContent = options.rows ? `${rows}줄` : `자동 (${rows}줄)`;
+    $("textNote").textContent = `기준 글 폭의 ${($("textBig").offsetWidth / $("baseBig").offsetWidth).toFixed(1)}배`;
+    $("note").textContent =
+      `${cols}칸 × ${rows}줄 · 글자 크기 ${size} (원래의 ${Math.round((parseFloat(size) / fontSize) * 100)}%) · 장평 ${squeeze} · 나눈 모양: ` +
+      (options.down
+        ? cells.map((lines) => lines.join("/")).join(" | ")
+        : Array.from({ length: rows }, (_, r) => cells.map((lines) => lines[r] ?? "").join(" ")).join(" / "));
+
+    for (const head of ["크기", "기준 글", "합친 결과"]) {
+      const node = $("sizes").appendChild(document.createElement("div"));
+      node.className = "head";
+      node.textContent = head;
+    }
+    for (const small of [48, 24, 16]) {
+      const label = $("sizes").appendChild(document.createElement("div"));
+      label.className = "head";
+      label.textContent = `${small}px`;
+      for (const fit of [false, true]) {
+        const pill = $("sizes").appendChild(document.createElement("div")).appendChild(document.createElement("span"));
+        pill.className = "pill";
+        pill.style.fontSize = `${small}px`;
+        const inner = pill.appendChild(document.createElement("span"));
+        inner.textContent = base;
+        if (fit) undos.push(penguinLetters(inner, options));
+      }
+    }
+  }
+
+  /** 낱말이 바뀌면 줄 수를 자동으로 되돌린다. */
+  function reset() {
+    $("rows").value = 0;
+    draw();
+  }
+
+  for (const [base, text] of EXAMPLES) {
+    const chip = $("chips").appendChild(document.createElement("button"));
+    chip.type = "button";
+    chip.textContent = `${base} · ${text}`;
+    chip.onclick = () => {
+      $("base").value = base;
+      $("text").value = text;
+      reset();
+    };
+  }
+  $("swap").onclick = () => {
+    [$("base").value, $("text").value] = [$("text").value, $("base").value];
+    reset();
+  };
+  for (const id of ["base", "text"]) $(id).addEventListener("input", reset);
+  for (const id of ["size", "rows", "cellGap", "lineGap", "squeeze", "spread", "uppercase", "down", "debug", "overlay"]) $(id).addEventListener("input", draw);
+  draw();
+</script>
+</html>

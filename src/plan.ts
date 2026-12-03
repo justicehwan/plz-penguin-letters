@@ -101,20 +101,22 @@ function layout(base: string, chars: string[], fontSize: number, wanted: number,
   const pitch = ascent + descent + o.lineGap;
   let size = (whole.ascent + Math.max(0, whole.descent)) / (ascent + descent + (rows - 1) * pitch);
   // 칸 사이 틈은 넣을 글의 글자 크기에 맞춘다 — 글자가 작아지면 획도 가늘어져, 기준 글과 같은 틈은 넓어 보인다.
-  const room = (whole.width / cols) * (1 - gap * (size / fontSize));
-  const widths = inks.map((lines) => lines.map((ink) => (ink.width / 100) * size));
-  const widest = Math.max(1, ...widths.flat());
+  const roomAt = (at: number) => (whole.width / cols) * (1 - gap * (at / fontSize));
+  // 폭은 그릴 크기로 직접 잰다 — 작은 글자는 자간을 넓게 잡는 글꼴이 있어, 큰 크기에서 잰 폭을 비례로 줄이면 어긋난다.
+  const widthsAt = (at: number) => texts.map((lines) => lines.map((line) => measure(line, at).width));
+  /** 가장 넓은 조각이 칸에 들어가려면 좁혀야 하는 비율. */
+  const fit = roomAt(size) / Math.max(1, ...widthsAt(size).flat());
+  // 한도까지 좁혀도 안 들어가면 그만큼 글자를 줄인다.
+  if (fit < o.squeeze) size *= fit / o.squeeze;
+  const room = roomAt(size);
+  const widths = widthsAt(size);
   // 글자 크기와 장평은 낱말 전체가 같다 — 가장 넓은 조각이 칸에 들어가는 값을 모든 조각에 쓴다.
-  let squeeze = Math.min(1, room / widest);
-  /** 가장 넓은 조각을 한도까지 좁혀도 안 들어가면 글자를 이 비율로 줄인다. */
-  const shrink = squeeze < o.squeeze ? squeeze / o.squeeze : 1;
-  size *= shrink;
-  squeeze = Math.max(squeeze, o.squeeze);
+  const squeeze = Math.min(1, room / Math.max(1, ...widths.flat()));
   // 짧은 조각은 글자 모양을 바꾸지 않고 자간을 벌려 칸을 채운다(한도까지). 한 글자뿐인 조각은 벌릴 데가 없다.
   const cells = texts.map((lines, c) =>
     lines.map((text, r) => {
       const gaps = graphemes(text).length - 1;
-      const spare = room / squeeze - widths[c][r] * shrink;
+      const spare = room / squeeze - widths[c][r];
 
       return { text, spacing: gaps > 0 ? Math.min(size * o.spread, Math.max(0, spare / gaps)) : 0 };
     }),

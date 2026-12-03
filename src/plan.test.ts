@@ -31,7 +31,7 @@ test("기준 글의 자리를 넘지 않고, 장평은 한도 밑으로 내려�
     for (const rows of [undefined, 1, 2, 3]) {
       const p = plan(base, text, 160, measure, { rows });
       const whole = measure(base, 160);
-      assert.ok(p.squeeze >= 0.5 && p.squeeze <= 1, `${text} 장평 ${p.squeeze}`);
+      assert.ok(p.squeeze >= 0.5 - 1e-9 && p.squeeze <= 1, `${text} 장평 ${p.squeeze}`);
       for (const line of p.cells.flat()) {
         const width = (measure(line.text, p.size).width + line.spacing * ([...line.text].length - 1)) * p.squeeze;
         assert.ok(width <= whole.width / p.cols + 0.01, `${text} ${rows}줄: 「${line.text}」 폭 ${width}`);
