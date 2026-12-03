@@ -10,7 +10,7 @@ export type Measure = (text: string, size: number) => { width: number; ascent: n
 export interface PlanOptions {
   /** 줄 수. 주지 않으면 글자가 가장 크게 나오는 줄 수를 고른다. */
   rows?: number;
-  /** 줄 수를 고를 때의 한도. */
+  /** 쌓을 수 있는 줄 수의 한도. 기본은 1 — 한 줄로만 좁힌다. 2 · 3 을 주면 한 줄로 너무 가늘어질 때 그만큼까지 줄을 쌓는다. */
   maxRows?: number;
   /** 가로로 좁히는 한도 — 줄 수를 고를 때 쓴다(이보다 더 좁혀야 하는 줄 수는 밀린다). `fill` 을 끄면 이보다 더 좁히지 않고 글자 크기를 줄인다. */
   squeeze?: number;
@@ -41,8 +41,8 @@ export interface Plan {
   cells: { text: string; spacing: number }[][];
 }
 
-const DEFAULTS = { maxRows: 3, squeeze: 0.5, fill: true, cellGap: 0, lineGap: 0.08, spread: 0.08, down: false };
-/** 칸마다 이 글자 수까지는 재 보지 않고 한 줄로 둔다 — 길이 차이가 작은 낱말(확인 · confirm)을 굳이 쪼개지 않는다. */
+const DEFAULTS = { maxRows: 1, squeeze: 0.5, fill: true, cellGap: 0, lineGap: 0.08, spread: 0.08, down: false };
+/** 칸마다 이 글자 수를 넘어야 칸으로 나눈다 — 그보다 적으면 조각이 한두 글자뿐이라, 칸 없이 줄로만 쌓는다(확인 · CON / FIRM). */
 const ONE_LINE = 4;
 
 const segmenter = new Intl.Segmenter();
@@ -80,10 +80,12 @@ function cut(items: string[], sizes: number[]) {
 function layout(base: string, chars: string[], fontSize: number, wanted: number, measure: Measure, o: typeof DEFAULTS): Plan & { score: number } {
   const whole = measure(base, fontSize);
   const letters = Math.max(1, graphemes(base).length);
-  // 줄 수는 모든 칸이 같다 — 칸마다 글자 수보다 많을 수는 없다.
-  const rows = Math.max(1, Math.min(wanted, Math.ceil(chars.length / letters)));
+  const perCell = Math.ceil(chars.length / letters);
+  const celled = perCell > ONE_LINE;
+  // 줄 수는 모든 칸이 같다 — 한 줄에 놓을 글자가 하나는 있어야 한다.
+  const rows = Math.max(1, Math.min(wanted, celled ? perCell : chars.length));
   // 한 줄이면 칸으로 나누지 않는다 — 나누면 낱말 가운데에 띄어쓰기 같은 틈만 생긴다.
-  const cols = rows === 1 ? 1 : letters;
+  const cols = rows === 1 || !celled ? 1 : letters;
   const gap = cols === 1 ? 0 : o.cellGap;
   const order = [...Array(cols).keys()];
   // ponytail: 글자 수로 자른다(띄어쓰기도 글자 하나) — 낱말 사이·음절 자리에서 자르려면 자를 자리 후보를 받아 고르게 바꾼다.
@@ -131,19 +133,17 @@ function layout(base: string, chars: string[], fontSize: number, wanted: number,
 
 /**
  * `base`(기준 글)를 `fontSize` 로 그린 자리에 `text`(넣을 글)를 넣는 배치를 돌려준다.
- * 줄 수를 주지 않으면 한 줄부터 한도까지 다 해 보고, 장평 한도를 지켰을 때 글자가 가장 큰 쪽을 고른다.
+ * 줄 수를 주지 않으면 한 줄부터 한도까지 해 보고, 장평이 한도 밑으로 내려가지 않는 가장 적은 줄 수를 고른다 — 한 줄로 가늘어지느니 줄을 쌓는다.
+ * 높이를 채우지 않을 때(`fill: false`)는 글자가 가장 크게 나오는 줄 수를 고른다.
  */
 export function plan(base: string, text: string, fontSize: number, measure: Measure, options: PlanOptions = {}): Plan {
   const o = { ...DEFAULTS, ...options };
   const chars = graphemes(text);
   if (chars.length === 0) return { width: measure(base, fontSize).width, cols: 1, rows: 1, size: fontSize, squeeze: 1, pitch: 1, cells: [] };
   if (options.rows) return layout(base, chars, fontSize, options.rows, measure, o);
-  const perCell = Math.ceil(chars.length / Math.max(1, graphemes(base).length));
-  let best = layout(base, chars, fontSize, 1, measure, o);
-  for (let rows = 2; perCell > ONE_LINE && rows <= o.maxRows; rows++) {
-    const next = layout(base, chars, fontSize, rows, measure, o);
-    if (next.score > best.score + 0.01) best = next;
-  }
+  // 글자 수보다 많은 줄은 못 쌓는다 — 줄 수가 깎인 것은 앞의 것과 같으니 뺀다.
+  const tries = Array.from({ length: Math.max(1, o.maxRows) }, (_, i) => layout(base, chars, fontSize, i + 1, measure, o)).filter((tried, i) => tried.rows === i + 1);
+  if (!o.fill) return tries.reduce((best, next) => (next.score > best.score + 0.01 ? next : best));
 
-  return best;
+  return tries.find((tried) => tried.squeeze >= o.squeeze - 1e-9) ?? tries.reduce((best, next) => (next.squeeze > best.squeeze ? next : best));
 }

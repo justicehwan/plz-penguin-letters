@@ -28,7 +28,41 @@ export interface PenguinLettersOptions extends PlanOptions {
 export const PLAN_ATTRIBUTE = "data-penguin-plan";
 /** 화면에는 안 보이고 낭독기는 읽는다. */
 const SPOKEN = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
-const CELL = "display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0";
+const CELL = "display:flex;flex-direction:column;justify-content:center;min-width:0";
+/** 글 정렬(왼쪽 · 가운데 · 오른쪽)마다 조각을 놓는 자리와, 좁힐 때 기준이 되는 쪽. */
+const SIDES = { left: ["flex-start", "left"], center: ["center", "center"], right: ["flex-end", "right"] } as const;
+
+/**
+ * 원문보다 좁은 조각을 원문 자리의 어느 쪽에 붙일지.
+ * 요소가 글보다 넓거나(제목), 여백이 있는 상자거나(버튼), 문장 속에 끼어 있으면(링크) 글 정렬(`text-align`)을 따른다.
+ * 글에 딱 맞는 꾸밈 없는 요소(버튼 안의 `span`)는 글 정렬로 알 수 없다 — 그 요소를 놓는 것은 바깥의 flex 다.
+ * 그때는 놓인 자리를 본다: 같은 줄의 이웃이나 부모의 안쪽 끝 가운데 더 가까운 쪽에 붙어 있다고 친다(양쪽이 같으면 가운데).
+ */
+function sideOf(el: HTMLElement, box: HTMLElement): keyof typeof SIDES {
+  const style = getComputedStyle(el);
+  const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  const mine = el.getBoundingClientRect();
+  const parent = el.parentElement;
+  const inText = [...(parent?.childNodes ?? [])].some((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue?.trim());
+  if (!parent || inText || padding > 0 || mine.width - box.getBoundingClientRect().width > 1) {
+    const rtl = style.direction === "rtl";
+    const toRight = style.textAlign === "right" || style.textAlign === (rtl ? "start" : "end") || (rtl && style.textAlign === "justify");
+
+    return style.textAlign === "center" ? "center" : toRight ? "right" : "left";
+  }
+  const around = parent.getBoundingClientRect();
+  const outer = getComputedStyle(parent);
+  /** 같은 줄에 놓인 이웃의 자리 — 없거나 다른 줄이면 null. */
+  const beside = (item: Element | null) => {
+    const place = item?.getBoundingClientRect();
+
+    return place && place.width > 0 && place.bottom > mine.top && place.top < mine.bottom ? place : null;
+  };
+  const left = mine.left - (beside(el.previousElementSibling)?.right ?? around.left + parseFloat(outer.borderLeftWidth) + parseFloat(outer.paddingLeft));
+  const right = (beside(el.nextElementSibling)?.left ?? around.right - parseFloat(outer.borderRightWidth) - parseFloat(outer.paddingRight)) - mine.right;
+
+  return Math.abs(left - right) <= 2 ? "center" : left < right ? "left" : "right";
+}
 
 /** 같은 요소에 다시 부르면 앞의 것을 먼저 걷는다. */
 const undos = new WeakMap<HTMLElement, () => void>();
@@ -67,6 +101,10 @@ export function penguinLetters(el: HTMLElement, options: PenguinLettersOptions):
   undos.get(el)?.();
   const { base, text, uppercase = true, debug = false, ...rest } = options;
   const before = [...el.childNodes];
+  // 글만 든 요소면 그 글 노드를 떼지 않고 비워만 둔다 — 프레임워크(React)가 그 노드를 쥐고 있어,
+  // 떼어 내면 나중에 그 앞에 다른 것을 끼우거나 그 노드를 지울 때 「자식이 아니다」 로 화면이 죽는다.
+  const kept = before.length === 1 && before[0].nodeType === Node.TEXT_NODE ? (before[0] as Text) : null;
+  const original = kept?.data ?? "";
   const make = (css: string, content = "") => {
     const node = document.createElement("span");
     node.style.cssText = css;
@@ -80,7 +118,10 @@ export function penguinLetters(el: HTMLElement, options: PenguinLettersOptions):
   ghost.setAttribute("aria-hidden", "true");
   stage.setAttribute("aria-hidden", "true");
   box.append(ghost, make(SPOKEN, text), stage);
-  el.replaceChildren(box);
+  if (kept) {
+    kept.data = "";
+    el.append(box);
+  } else el.replaceChildren(box);
 
   const draw = () => {
     const fontSize = parseFloat(getComputedStyle(ghost).fontSize);
@@ -91,22 +132,32 @@ export function penguinLetters(el: HTMLElement, options: PenguinLettersOptions):
       content === base && size === fontSize ? { ...canvas(content, size), width: ghost.getBoundingClientRect().width } : canvas(content, size);
     const shown = uppercase ? upper(text, el.closest<HTMLElement>("[lang]")?.lang) : text;
     const { cols, rows, size, squeeze, pitch, cells } = plan(base, shown, fontSize, measure, rest);
+    // 칸으로 나눴으면 칸 가운데에 둔다(칸이 원문 글자 자리다). 칸이 없으면 요소의 정렬을 따른다 —
+    // 왼쪽 정렬된 제목에서 원문보다 좁게 쌓인 줄이 가운데로 가면, 위아래 글과 줄 머리가 어긋난다.
+    const [place, origin] = SIDES[cols > 1 ? "center" : sideOf(el, box)];
     // ponytail: 조각 더미를 글자 상자 가운데에 둔다 — 획의 가운데와 조금 어긋날 수 있다. 눈에 띄면 기준선을 재서 획 끝에 맞춘다.
     stage.style.cssText = `position:absolute;inset:0;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));font-size:${size}px;line-height:${pitch};letter-spacing:normal`;
     stage.replaceChildren(
       ...cells.map((lines) => {
-        const cell = make(debug ? `${CELL};outline:1px dashed` : CELL);
+        const cell = make(`${CELL};align-items:${place}${debug ? ";outline:1px dashed" : ""}`);
         // 자간은 마지막 글자 뒤에도 붙는다 — 그만큼 당겨 가운데를 맞춘다.
         cell.append(
           ...lines.map((line) =>
-            make(`white-space:nowrap;transform:scaleX(${squeeze});letter-spacing:${line.spacing}px;margin-right:${-line.spacing}px`, line.text),
+            make(`white-space:nowrap;transform:scaleX(${squeeze});transform-origin:${origin} center;letter-spacing:${line.spacing}px;margin-right:${-line.spacing}px`, line.text),
           ),
         );
 
         return cell;
       }),
     );
-    box.setAttribute(PLAN_ATTRIBUTE, `${cols}x${rows} ${Math.round(size * 10) / 10}px ${squeeze.toFixed(2)}`);
+    // 캔버스로 잰 폭과 화면에 놓인 폭이 조금 다른 브라우저가 있다 — 아주 가늘게 좁힐 때 그 차이로 1px 가까이 넘친다.
+    // 놓인 폭을 재서, 넘치면 그만큼 더 좁힌다.
+    const lines = [...stage.querySelectorAll<HTMLElement>(":scope > * > *")];
+    const room = stage.getBoundingClientRect().width / cols;
+    const widest = Math.max(0, ...lines.map((line) => line.getBoundingClientRect().width + parseFloat(line.style.marginRight) * squeeze));
+    const tight = widest > room ? (squeeze * room) / widest : squeeze;
+    if (tight < squeeze) for (const line of lines) line.style.transform = `scaleX(${tight})`;
+    box.setAttribute(PLAN_ATTRIBUTE, `${cols}x${rows} ${Math.round(size * 10) / 10}px ${tight.toFixed(2)}`);
   };
   draw();
   // 글자 크기가 바뀌거나 글꼴이 늦게 실리면 기준 글의 자리가 달라진다 — 조각은 자리 위에 띄워 둬서, 다시 그려도 자리는 안 바뀐다.
@@ -120,8 +171,12 @@ export function penguinLetters(el: HTMLElement, options: PenguinLettersOptions):
     undos.delete(el);
     observer?.disconnect();
     document.fonts?.removeEventListener("loadingdone", draw);
-    // 바깥 코드가 그사이 내용을 바꿨으면 그대로 둔다.
-    if (box.parentNode === el) el.replaceChildren(...before);
+    // 바깥 코드가 그사이 내용을 통째로 바꿨으면 그대로 둔다.
+    if (box.parentNode !== el) return;
+    if (!kept) return el.replaceChildren(...before);
+    box.remove();
+    // 비워 둔 글 노드에 바깥 코드가 새 글을 써 넣었으면 그 글을 둔다.
+    if (kept.data === "") kept.data = original;
   };
   undos.set(el, undo);
 

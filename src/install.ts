@@ -28,6 +28,8 @@ export interface InstallOptions extends PlanOptions {
   include?: string;
   /** 건드리지 않을 요소 선택자 — 그 안쪽까지 뺀다. */
   exclude?: string;
+  /** 자리가 넉넉해도 원문 자리에 뭉친다. 끄면 길어진 글이 무언가를 밀거나 넘칠 때만 뭉친다(오른쪽이 빈 제목·라벨은 그대로 둔다). 기본 켬. */
+  always?: boolean;
   /** 대문자로 바꿔 그린다. 기본 켬. */
   uppercase?: boolean;
   /** 칸 테두리를 그린다. */
@@ -81,6 +83,41 @@ function validSelector(selector: string | undefined) {
   }
 }
 
+/** 눈에 보이는 상자(배경·테두리·그림자)가 없는가 — 그냥 글이면 길어져도 「상자가 커졌다」 고 할 것이 없다. */
+function plain(el: Element) {
+  const style = getComputedStyle(el);
+  const borders = [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth];
+
+  return style.backgroundImage === "none" && /transparent|, 0\)$/.test(style.backgroundColor) && style.boxShadow === "none" && borders.every((width) => parseFloat(width) === 0);
+}
+
+/**
+ * 번역이 들어가도 둘레가 그대로인가 — 글을 원문으로 잠깐 바꿔 놓고, 부모와 양옆 요소의 자리(상자가 보이는 요소면 자기 크기도)를 견준다.
+ * 오른쪽이 비어 있는 제목·라벨처럼 길어져도 아무것도 밀지 않는 글은 뭉칠 까닭이 없다.
+ */
+function roomy(el: HTMLElement, base: string) {
+  const node = el.firstChild as Text;
+  const parent = el.parentElement;
+  // 이미 넘쳐서 잘리고 있으면 자리가 없는 것이다.
+  // `body` 는 뺀다 — 브라우저가 `body` 의 스크롤 폭을 화면 폭으로 돌려줘, 여백만 있어도 넘친 것처럼 보인다.
+  if (el.scrollWidth > el.clientWidth || (parent && parent !== document.body && parent.scrollWidth > parent.clientWidth)) return false;
+  const around = [parent, el.previousElementSibling, el.nextElementSibling].filter((item) => item !== null);
+  const snap = () => [...around, ...(plain(el) ? [] : [el])].map((item) => item.getBoundingClientRect());
+  const now = snap();
+  const text = node.data;
+  node.data = base;
+  const designed = snap();
+  node.data = text;
+  // 세로는 줄 하나가 늘었는지만 본다 — 글꼴이 달라(한글·알파벳) 줄 높이가 1~2px 다른 것은 밀린 것이 아니다.
+  const line = parseFloat(getComputedStyle(el).fontSize) / 2;
+
+  return now.every((box, i) => {
+    const was = designed[i];
+
+    return Math.abs(box.left - was.left) < 1 && Math.abs(box.width - was.width) < 1 && Math.abs(box.top - was.top) < line && Math.abs(box.height - was.height) < line;
+  });
+}
+
 /** 여러 번 설치해도 장치는 하나만 돈다 — 다시 설치하면 앞의 것을 걷고 새 설정으로 돈다(언어를 바꿀 때). */
 let stop: (() => void) | null = null;
 
@@ -92,17 +129,22 @@ let stop: (() => void) | null = null;
 export function installPenguinLetters(options: InstallOptions = {}): () => void {
   if (typeof document === "undefined" || typeof MutationObserver === "undefined") return () => {};
   stop?.();
-  const { base: _base, text: _text, pairs: _pairs, include, exclude, ...rest } = options;
+  const { base: _base, text: _text, pairs: _pairs, include, exclude, always = true, ...rest } = options;
   const bases = pairsOf(options);
   const wanted = validSelector(include) || INCLUDE;
   const skipped = validSelector(exclude);
   /** 맡은 요소 — 그때 넣은 글과 걷는 함수. */
+  /** 자리가 넉넉해 그대로 둔 요소와 그때의 글 — 화면이 바뀔 때마다 다시 재지 않는다. 창 크기가 바뀌면 비운다. */
+  let spacious = new WeakMap<HTMLElement, string>();
   const handled = new Map<HTMLElement, { text: string; undo: () => void }>();
 
   const visit = (el: HTMLElement) => {
+    // 넣어 둔 상자의 속(원문 자리·낭독용 글·조각)은 보지 않는다 — `include` 에 `span` 이 들면 그 속을 또 뭉쳐 끝없이 겹친다.
+    if (el.closest(`[${PLAN_ATTRIBUTE}]`)) return;
     const done = handled.get(el);
-    // 넣어 둔 상자가 그대로면 볼 것이 없다. 바깥 코드(프레임워크)가 내용을 다시 썼으면 걷고 새 글로 다시 넣는다.
-    if (done && el.firstElementChild?.hasAttribute(PLAN_ATTRIBUTE)) return;
+    // 넣어 둔 그대로(비워 둔 글 노드 + 상자)면 볼 것이 없다.
+    // 바깥 코드(프레임워크)가 글을 다시 썼거나 옆에 다른 것을 끼웠으면 걷고 처음부터 다시 본다.
+    if (done && el.childNodes.length === 2 && el.firstChild?.nodeValue === "" && el.lastElementChild?.hasAttribute(PLAN_ATTRIBUTE)) return;
     done?.undo();
     handled.delete(el);
     if (skipped && el.closest(skipped)) return;
@@ -117,6 +159,9 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
       const measure = measurer(el);
       const size = parseFloat(getComputedStyle(el).fontSize);
       if (!measure || measure(text, size).width <= measure(base, size).width) return;
+      // 원문보다 넓어도, 길어진 만큼 아무것도 밀지 않으면 그대로 둔다(`always` 를 껐을 때).
+      if (!always && spacious.get(el) === text) return;
+      if (!always && roomy(el, base)) return void spacious.set(el, text);
     }
     handled.set(el, { text, undo: penguinLetters(el, { ...rest, base, text }) });
   };
@@ -135,9 +180,15 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
   const observer = new MutationObserver(() => {
     frame ||= requestAnimationFrame(scan);
   });
+  // 창이 좁아지면 넉넉하던 자리가 모자랄 수 있다 — 처음부터 다시 본다.
+  const resized = () => {
+    spacious = new WeakMap();
+    frame ||= requestAnimationFrame(scan);
+  };
   const boot = () => {
     if (stopped) return;
     scan();
+    window.addEventListener("resize", resized);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [ATTRIBUTE] });
   };
   let stopped = false;
@@ -150,6 +201,7 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
     stopped = true;
     if (stop === mine) stop = null;
     observer.disconnect();
+    window.removeEventListener("resize", resized);
     cancelAnimationFrame(frame);
     for (const { undo } of handled.values()) undo();
     handled.clear();

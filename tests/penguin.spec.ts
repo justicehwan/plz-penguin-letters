@@ -16,6 +16,51 @@ const PAIRS = [
   ["perceptiveness", "눈치"],
 ];
 
+test("칸 없이 쌓인 줄은 글 정렬을 따른다 — 왼쪽 정렬이면 줄 머리가 원문의 왼쪽 끝에 붙는다", async ({ page }) => {
+  await page.goto("/tests/page.html");
+  await page.waitForFunction(() => typeof window.penguinLetters === "function");
+  /** 줄마다, 상자의 왼쪽·오른쪽 끝에서 떨어진 거리. */
+  const gaps = (align: string) =>
+    page.evaluate((align) => {
+      const el = document.getElementById("after")!;
+      el.style.textAlign = align;
+      window.penguinLetters(el, { base: "추천 워크플로우", text: "Recommended workflows", spread: 0, maxRows: 2 });
+      const frame = el.querySelector("[data-penguin-plan]")!.getBoundingClientRect();
+
+      return [...el.querySelectorAll("[data-penguin-plan] > :last-child > * > *")].map((line) => {
+        const box = line.getBoundingClientRect();
+
+        return [Math.round(box.left - frame.left), Math.round(frame.right - box.right)];
+      });
+    }, align);
+  const left = await gaps("left");
+  expect(left.length).toBe(2);
+  for (const [fromLeft, fromRight] of left) expect(fromLeft === 0 && fromRight > 0, `왼쪽 정렬 ${fromLeft}·${fromRight}`).toBe(true);
+  for (const [fromLeft, fromRight] of await gaps("right")) expect(fromRight === 0 && fromLeft > 0, `오른쪽 정렬 ${fromLeft}·${fromRight}`).toBe(true);
+  for (const [fromLeft, fromRight] of await gaps("center")) expect(Math.abs(fromLeft - fromRight) <= 1, `가운데 정렬 ${fromLeft}·${fromRight}`).toBe(true);
+});
+
+test("글에 딱 맞는 요소는 놓인 자리를 따른다 — 아이콘 옆 라벨은 아이콘 쪽에, 버튼에 혼자 든 라벨은 가운데에", async ({ page }) => {
+  await page.goto("/tests/page.html");
+  await page.waitForFunction(() => typeof window.penguinLetters === "function");
+  // 버튼의 글 정렬은 가운데지만, 라벨을 놓는 것은 flex 다.
+  const gaps = (html: string) =>
+    page.evaluate((html) => {
+      document.body.insertAdjacentHTML("beforeend", html);
+      const el = document.body.lastElementChild!.querySelector<HTMLElement>("span")!;
+      window.penguinLetters(el, { base: "추천 워크플로우", text: "Recommended workflows", spread: 0, maxRows: 2 });
+      const frame = el.querySelector("[data-penguin-plan]")!.getBoundingClientRect();
+      const line = el.querySelector("[data-penguin-plan] > :last-child > * > *")!.getBoundingClientRect();
+
+      return [Math.round(line.left - frame.left), Math.round(frame.right - line.right)];
+    }, html);
+  const style = "display:flex;align-items:center;gap:8px;width:400px;padding:8px 16px;font:400 24px system-ui";
+  const [iconLeft, iconRight] = await gaps(`<button style="${style}"><i style="width:20px;height:20px;background:#000"></i><span></span></button>`);
+  expect(iconLeft === 0 && iconRight > 0, `아이콘 옆 ${iconLeft}·${iconRight}`).toBe(true);
+  const [aloneLeft, aloneRight] = await gaps(`<button style="${style};justify-content:center"><span></span></button>`);
+  expect(Math.abs(aloneLeft - aloneRight) <= 1 && aloneLeft > 0, `혼자 ${aloneLeft}·${aloneRight}`).toBe(true);
+});
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/tests/page.html");
   await page.waitForFunction(() => typeof window.penguinLetters === "function");
