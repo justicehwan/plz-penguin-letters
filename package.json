@@ -1,9 +1,27 @@
 {
   "name": "plz-penguin-letters",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Huddle up plz, penguin letters. Keeps your layout intact, however long the translation gets.",
+  "keywords": [
+    "i18n",
+    "translation",
+    "localization",
+    "fit-text",
+    "text-fit",
+    "layout",
+    "typography",
+    "penguin"
+  ],
   "license": "MIT",
+  "author": "Justicehwan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justicehwan/plz-penguin-letters.git"
+  },
+  "homepage": "https://github.com/justicehwan/plz-penguin-letters#readme",
+  "bugs": {
+    "url": "https://github.com/justicehwan/plz-penguin-letters/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --open /playground.html",
