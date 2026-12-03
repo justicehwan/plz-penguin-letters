@@ -61,7 +61,8 @@
       <label>줄 수 (맨 왼쪽이 자동) <input type="range" id="rows" min="0" max="3" value="0"> <span id="rowsOut"></span></label>
       <label>칸 사이 틈 (0이면 칸 테두리에 닿음) <input type="range" id="cellGap" min="0" max="30" value="0"> <span id="cellGapOut"></span></label>
       <label>줄 사이 틈 (0이면 위아래 줄이 맞닿음) <input type="range" id="lineGap" min="0" max="30" value="8"> <span id="lineGapOut"></span></label>
-      <label>가로로 좁히는 한도 (낮추면 글자가 커지고 길쭉해짐) <input type="range" id="squeeze" min="30" max="100" value="50"> <span id="squeezeOut"></span></label>
+      <label>가로로 좁히는 한도 (낮추면 줄 수가 줄어듦) <input type="range" id="squeeze" min="30" max="100" value="50"> <span id="squeezeOut"></span></label>
+      <label><input type="checkbox" id="fill" checked> 높이 꽉 채우기 (끄면 한도까지만 좁히고 글자를 줄임)</label>
       <label><input type="checkbox" id="spread" checked> 짧은 줄은 자간을 조금 벌리기</label>
       <label><input type="checkbox" id="uppercase" checked> 대문자로</label>
       <label><input type="checkbox" id="down"> 칸마다 아래로 읽기 (끄면 가로로 이어 읽기)</label>
@@ -150,6 +151,7 @@
       cellGap: Number($("cellGap").value) / 100,
       lineGap: Number($("lineGap").value) / 100,
       squeeze: Number($("squeeze").value) / 100,
+      fill: $("fill").checked,
       spread: $("spread").checked ? 0.08 : 0,
       uppercase: $("uppercase").checked,
       down: $("down").checked,
@@ -225,7 +227,7 @@
     reset();
   };
   for (const id of ["base", "text"]) $(id).addEventListener("input", reset);
-  for (const id of ["size", "rows", "cellGap", "lineGap", "squeeze", "spread", "uppercase", "down", "debug", "overlay"]) $(id).addEventListener("input", draw);
+  for (const id of ["size", "rows", "cellGap", "lineGap", "squeeze", "fill", "spread", "uppercase", "down", "debug", "overlay"]) $(id).addEventListener("input", draw);
   draw();
 </script>
 </html>

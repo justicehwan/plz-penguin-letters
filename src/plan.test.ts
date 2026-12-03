@@ -26,18 +26,21 @@ test("칸마다 아래로 읽기", () => {
   assert.deepEqual(p.cells.map((lines) => lines.map((line) => line.text)), [["PER", "CEPT"], ["IVE", "NESS"]]);
 });
 
-test("기준 글의 자리를 넘지 않고, 장평은 한도 밑으로 내려가지 않는다", () => {
+test("기준 글의 자리를 넘지 않는다 — 높이를 꽉 채우고, 채우기를 끄면 장평이 한도 밑으로 내려가지 않는다", () => {
   for (const [base, text] of [["눈치", "PERCEPTIVENESS"], ["저장", "SAVE"], ["약관", "TERMS AND CONDITIONS"], ["OK", "확인했습니다"]]) {
     for (const rows of [undefined, 1, 2, 3]) {
-      const p = plan(base, text, 160, measure, { rows });
+     for (const fill of [true, false]) {
+      const p = plan(base, text, 160, measure, { rows, fill });
       const whole = measure(base, 160);
-      assert.ok(p.squeeze >= 0.5 - 1e-9 && p.squeeze <= 1, `${text} 장평 ${p.squeeze}`);
+      assert.ok((fill || p.squeeze >= 0.5 - 1e-9) && p.squeeze <= 1, `${text} 장평 ${p.squeeze}`);
       for (const line of p.cells.flat()) {
         const width = (measure(line.text, p.size).width + line.spacing * ([...line.text].length - 1)) * p.squeeze;
         assert.ok(width <= whole.width / p.cols + 0.01, `${text} ${rows}줄: 「${line.text}」 폭 ${width}`);
       }
       const height = (0.72 + (p.rows - 1) * p.pitch) * p.size;
       assert.ok(height <= whole.ascent + 0.01, `${text} ${rows}줄: 높이 ${height}`);
+      if (fill) assert.ok(height >= whole.ascent - 0.01, `${text} ${rows}줄: 높이 ${height} — 덜 찼다`);
+     }
     }
   }
 });

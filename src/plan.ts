@@ -12,8 +12,10 @@ export interface PlanOptions {
   rows?: number;
   /** 줄 수를 고를 때의 한도. */
   maxRows?: number;
-  /** 가로로 좁히는 한도 — 이보다 더 좁혀야 하면 글자 크기를 줄인다. */
+  /** 가로로 좁히는 한도 — 줄 수를 고를 때 쓴다(이보다 더 좁혀야 하는 줄 수는 밀린다). `fill` 을 끄면 이보다 더 좁히지 않고 글자 크기를 줄인다. */
   squeeze?: number;
+  /** 높이를 꽉 채운다 — 한도보다 더 좁혀야 해도 글자를 줄이지 않고 길쭉하게 둔다. 끄면 글자가 작아져 기준 글보다 낮아 보인다. 기본 켬. */
+  fill?: boolean;
   /** 칸 사이 틈(넣을 글의 글자 크기 대비). 0 이면 가장 넓은 조각이 칸 끝에 닿는다. */
   cellGap?: number;
   /** 줄 사이 틈(넣을 글의 글자 크기 대비). 0 이면 위아래 줄의 획이 맞닿는다. */
@@ -39,7 +41,7 @@ export interface Plan {
   cells: { text: string; spacing: number }[][];
 }
 
-const DEFAULTS = { maxRows: 3, squeeze: 0.5, cellGap: 0, lineGap: 0.08, spread: 0.08, down: false };
+const DEFAULTS = { maxRows: 3, squeeze: 0.5, fill: true, cellGap: 0, lineGap: 0.08, spread: 0.08, down: false };
 /** 칸마다 이 글자 수까지는 재 보지 않고 한 줄로 둔다 — 길이 차이가 작은 낱말(확인 · confirm)을 굳이 쪼개지 않는다. */
 const ONE_LINE = 4;
 
@@ -74,7 +76,8 @@ function cut(items: string[], sizes: number[]) {
   return sizes.map((size) => items.slice(at, (at += size)));
 }
 
-function layout(base: string, chars: string[], fontSize: number, wanted: number, measure: Measure, o: typeof DEFAULTS): Plan {
+/** `score` — 장평 한도를 지켰다면 나왔을 글자 크기. 줄 수를 고를 때 견준다. */
+function layout(base: string, chars: string[], fontSize: number, wanted: number, measure: Measure, o: typeof DEFAULTS): Plan & { score: number } {
   const whole = measure(base, fontSize);
   const letters = Math.max(1, graphemes(base).length);
   // 줄 수는 모든 칸이 같다 — 칸마다 글자 수보다 많을 수는 없다.
@@ -106,8 +109,9 @@ function layout(base: string, chars: string[], fontSize: number, wanted: number,
   const widthsAt = (at: number) => texts.map((lines) => lines.map((line) => measure(line, at).width));
   /** 가장 넓은 조각이 칸에 들어가려면 좁혀야 하는 비율. */
   const fit = roomAt(size) / Math.max(1, ...widthsAt(size).flat());
-  // 한도까지 좁혀도 안 들어가면 그만큼 글자를 줄인다.
-  if (fit < o.squeeze) size *= fit / o.squeeze;
+  // 한도까지 좁혀도 안 들어가면 그만큼 글자를 줄여야 한다 — 높이를 채울 때는 줄이지 않고 한도보다 더 좁힌다(길쭉해진다).
+  const score = fit < o.squeeze ? (size * fit) / o.squeeze : size;
+  if (!o.fill) size = score;
   const room = roomAt(size);
   const widths = widthsAt(size);
   // 글자 크기와 장평은 낱말 전체가 같다 — 가장 넓은 조각이 칸에 들어가는 값을 모든 조각에 쓴다.
@@ -122,12 +126,12 @@ function layout(base: string, chars: string[], fontSize: number, wanted: number,
     }),
   );
 
-  return { width: whole.width, cols, rows, size, squeeze, pitch, cells };
+  return { width: whole.width, cols, rows, size, squeeze, pitch, cells, score };
 }
 
 /**
  * `base`(기준 글)를 `fontSize` 로 그린 자리에 `text`(넣을 글)를 넣는 배치를 돌려준다.
- * 줄 수를 주지 않으면 한 줄부터 한도까지 다 해 보고 글자 크기가 가장 큰 쪽을 고른다 — 장평은 따지지 않는다(좁혀지더라도 글자가 큰 쪽이 낫다).
+ * 줄 수를 주지 않으면 한 줄부터 한도까지 다 해 보고, 장평 한도를 지켰을 때 글자가 가장 큰 쪽을 고른다.
  */
 export function plan(base: string, text: string, fontSize: number, measure: Measure, options: PlanOptions = {}): Plan {
   const o = { ...DEFAULTS, ...options };
@@ -138,7 +142,7 @@ export function plan(base: string, text: string, fontSize: number, measure: Meas
   let best = layout(base, chars, fontSize, 1, measure, o);
   for (let rows = 2; perCell > ONE_LINE && rows <= o.maxRows; rows++) {
     const next = layout(base, chars, fontSize, rows, measure, o);
-    if (next.size > best.size + 0.01) best = next;
+    if (next.score > best.score + 0.01) best = next;
   }
 
   return best;
