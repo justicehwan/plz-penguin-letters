@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "vite --open /playground.html",
     "build": "node scripts/build.mjs",
+    "build:demo": "vite build --base=/plz-penguin-letters/",
+    "record": "node scripts/record-demo.mjs",
     "test": "node --test && playwright test",
     "prepublishOnly": "npm test && npm run build"
   },

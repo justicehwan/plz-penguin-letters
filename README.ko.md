@@ -10,6 +10,18 @@
 
 </div>
 
+<p align="center">
+  <a href="https://justicehwan.github.io/plz-penguin-letters/"><img src="./docs/demo-button.ko.svg" width="270" alt="▶ 데모 직접 눌러 보기" /></a>
+</p>
+
+&nbsp;
+
+<div align="center">
+
+  <img src="./docs/demo.gif" width="760" alt="한국어로 디자인한 버튼을 영어, 프랑스어, 독일어, 베트남어로 바꾼다. 전: 버튼이 커지다 잘린다. plz-penguin-letters 를 쓰면: 모든 버튼이 크기 그대로다." />
+
+</div>
+
 &nbsp;
 
 ```bash
@@ -36,6 +48,20 @@ installPenguinLetters({ base: ko, text: fr });
 눈치          →   PERC EPT
 (두 글자)         IVEN ESS      같은 상자 안의 perceptiveness
 ```
+
+## 예시 더 보기
+
+**탭**
+
+<img src="./docs/demo-tabs.gif" width="760" alt="탭 바. 전: 긴 번역이 뒤쪽 탭을 화면 밖으로 민다. 후: 탭 다섯 개가 제자리에 있다." />
+
+**표 머리글**
+
+<img src="./docs/demo-table.gif" width="760" alt="표. 전: 머리글이 길어져 열이 넓어지다 마지막 열이 잘린다. 후: 열이 움직이지 않는다." />
+
+**큰 낱말 하나 (칸 테두리 표시)**
+
+<img src="./docs/demo-word.gif" width="760" alt="120px 의 「설정」. 두 글자가 각각 한 칸이고, Settings · Paramètres · Einstellungen 이 그 안에 쌓인다." />
 
 ## 쓰는 법
 
@@ -130,6 +156,7 @@ useEffect(() => installPenguinLetters({ base: ko, text: messages }), [messages])
 npm run dev    # 놀이터
 npm test       # 배치 테스트(node) + 브라우저 테스트(playwright, 세 엔진)
 npm run build  # dist/esm + dist/cjs, 타입 선언 포함
+npm run record # 리드미 움짤(docs/demo*.gif) 다시 만들기 — ffmpeg 필요
 ```
 
 ## 라이선스

@@ -1,0 +1,57 @@
+// 리드미의 전후 비교 움짤(docs/demo*.gif)을 다시 만든다 — index.html 을 띄워 언어를 바꿔 가며 한 장씩 찍고 ffmpeg 로 묶는다.
+// 쓰는 법: node scripts/record-demo.mjs [장면 이름...]   (이름을 안 주면 전부. ffmpeg 가 깔려 있어야 한다)
+import { spawn, execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium } from "@playwright/test";
+
+const PORT = 5196;
+const FPS = 10;
+/** 한 언어에 머무는 장수(1.4초). */
+const HOLD = 14;
+const server = spawn("npx", ["vite", "--port", String(PORT), "--strictPort", "--bypass-lock"], { stdio: "ignore" });
+const work = mkdtempSync(join(tmpdir(), "penguin-demo-"));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+try {
+  const browser = await chromium.launch();
+  // 글자가 작아 두 배로 찍는다.
+  const page = await browser.newPage({ viewport: { width: 800, height: 450 }, deviceScaleFactor: 2 });
+  const open = async (scene) => {
+    for (let i = 0; ; i += 1) {
+      try {
+        await page.goto(`http://localhost:${PORT}/index.html?shot&scene=${scene}`);
+        break;
+      } catch (error) {
+        if (i > 40) throw error;
+        await wait(250);
+      }
+    }
+    await page.waitForFunction(() => "__demo" in window);
+  };
+  await open("buttons");
+  const { scenes, langs } = await page.evaluate(() => window.__demo);
+  mkdirSync("docs", { recursive: true });
+  for (const scene of process.argv.slice(2).length > 0 ? process.argv.slice(2) : scenes) {
+    await open(scene);
+    const frames = join(work, scene);
+    mkdirSync(frames);
+    let index = 0;
+    for (const lang of langs) {
+      await page.evaluate((code) => window.__demo.set(code), lang);
+      await page.waitForTimeout(200);
+      const shot = await page.screenshot();
+      for (let k = 0; k < HOLD; k += 1) writeFileSync(join(frames, `f${String((index += 1)).padStart(4, "0")}.png`), shot);
+    }
+    // 색 팔레트를 먼저 뽑아 쓰면 글자 가장자리가 덜 깨진다.
+    const out = scene === "buttons" ? "docs/demo.gif" : `docs/demo-${scene}.gif`;
+    const input = ["-y", "-framerate", String(FPS), "-i", join(frames, "f%04d.png")];
+    execFileSync("ffmpeg", [...input, "-vf", "palettegen=stats_mode=diff", join(frames, "palette.png")], { stdio: "ignore" });
+    execFileSync("ffmpeg", [...input, "-i", join(frames, "palette.png"), "-lavfi", "paletteuse=dither=none", "-loop", "0", out], { stdio: "ignore" });
+    console.log(`${out} — ${index}장, ${(index / FPS).toFixed(1)}초`);
+  }
+  await browser.close();
+} finally {
+  server.kill();
+  rmSync(work, { recursive: true, force: true });
+}

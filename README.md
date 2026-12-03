@@ -10,6 +10,18 @@
 
 </div>
 
+<p align="center">
+  <a href="https://justicehwan.github.io/plz-penguin-letters/"><img src="./docs/demo-button.svg" width="270" alt="▶ Try the live demo" /></a>
+</p>
+
+&nbsp;
+
+<div align="center">
+
+  <img src="./docs/demo.gif" width="760" alt="Buttons designed in Korean, switched to English, French, German and Vietnamese. Before: the buttons grow and get cut off. With plz-penguin-letters: every button keeps its size." />
+
+</div>
+
 &nbsp;
 
 ```bash
@@ -36,6 +48,20 @@ Penguin letters don't spread out. Each letter of the original word is a cell, an
 눈치          →   PERC EPT
 (2 letters)       IVEN ESS      perceptiveness, in the same box
 ```
+
+## More examples
+
+**Tabs**
+
+<img src="./docs/demo-tabs.gif" width="760" alt="A tab bar. Before: longer translations push the last tabs off the edge. After: all five tabs stay where they were." />
+
+**Table headers**
+
+<img src="./docs/demo-table.gif" width="760" alt="A table. Before: longer headers widen the columns until the last one is cut off. After: the columns do not move." />
+
+**One big word, with the cells outlined**
+
+<img src="./docs/demo-word.gif" width="760" alt="The word 설정 at 120px. Each of its two letters is a cell, and Settings, Paramètres and Einstellungen are stacked inside them." />
 
 ## Usage
 
@@ -130,6 +156,7 @@ Both functions return a function that puts everything back.
 npm run dev    # playground
 npm test       # layout tests (node) + browser tests (playwright, three engines)
 npm run build  # dist/esm + dist/cjs with type declarations
+npm run record # re-record the README GIFs (docs/demo*.gif) — needs ffmpeg
 ```
 
 ## License
