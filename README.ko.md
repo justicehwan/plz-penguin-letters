@@ -32,6 +32,25 @@
 
 &nbsp;
 
+**목차**
+
+- [문제](#문제)
+- [펭귄식 해결책](#펭귄식-해결책)
+- [뭉친 모습 더 보기](#뭉친-모습-더-보기)
+- [쓰는 법](#쓰는-법)
+- [어떻게 정하나](#어떻게-정하나)
+- [옵션](#옵션)
+  - [몇 줄까지 (`maxRows`)](#몇-줄까지-maxrows)
+  - [얼마나 가늘게 (`squeeze`, `fill`)](#얼마나-가늘게-squeeze-fill)
+  - [어디를 볼지 (`include`, `exclude`, `always`)](#어디를-볼지-include-exclude-always)
+- [안 뭉쳐도 되는 것들](#안-뭉쳐도-되는-것들)
+- [한 일을 확인하기](#한-일을-확인하기)
+- [진지한 부분](#진지한-부분)
+- [자주 묻는 질문](#자주-묻는-질문)
+- [변경 기록](#변경-기록)
+- [개발](#개발)
+- [라이선스](#라이선스)
+
 ```bash
 npm install plz-penguin-letters
 ```
@@ -46,6 +65,8 @@ installPenguinLetters({ base: ko, text: fr });
 
 앱 맨 위에 한 줄. 레이아웃은 다시는 안 깨진다.
 
+&nbsp;
+
 ## 문제
 
 화면을 한 언어로 디자인한다. 전부 딱 맞는다. 그리고 독일어 번역이 도착한다.
@@ -54,34 +75,46 @@ installPenguinLetters({ base: ko, text: fr });
 
 보통은 유연한 레이아웃이나 짧은 문구, 아니면 긴 회의로 이걸 푼다. 우리는 펭귄에게 물어봤다.
 
+&nbsp;
+
 ## 펭귄식 해결책
 
 황제펭귄은 남극의 겨울을 뭉쳐서 버틴다. 수천 마리가 어깨를 맞대고, 수천 마리가 들어갈 리 없는 자리에 들어간다.
 
 글자도 그렇게 할 수 있다.
 
-원문의 글자 하나가 한 칸이 된다. 번역은 글자 수대로 썰리고, 줄로 쌓이고, 들어갈 때까지 가로로 좁아진다. 낱말이 차지하는 상자는 1픽셀도 변하지 않는다.
+번역은 원문이 차지하던 바로 그 상자 안에 그려진다. 들어갈 때까지 가로로 좁아지고, 높이는 원문과 똑같이 유지한다. 그래서 글자가 작아지는 대신 길쭉해진다. 허락하면 줄로도 쌓인다. 그때는 원문의 글자 하나가 한 칸이 된다.
 
 ```
+눈치          →   PERCEPTIVENESS            한 줄, 아주 가늘게   (기본)
+
 눈치          →   PERC EPT
-(두 글자)         IVEN ESS      perceptiveness, 14글자 전원 참석
+(두 글자)         IVEN ESS                  maxRows: 2
 ```
 
 글자는 하나도 안 빠지고, 픽셀은 하나도 안 움직인다.
+
+&nbsp;
 
 ## 뭉친 모습 더 보기
 
 **탭** — 전에도 다섯 개, 후에도 다섯 개. `Benachrichtigungen` 18글자도 그 안에 다 들어 있다.
 
-<img src="./docs/demo-tabs.ko.gif" width="760" alt="탭 바. 전: 긴 번역이 뒤쪽 탭을 화면 밖으로 민다. 후: 탭 다섯 개가 제자리에 있고 글자는 훨씬 작다." />
+<img src="./docs/demo-tabs.ko.gif" width="760" alt="탭 바. 전: 긴 번역이 뒤쪽 탭을 화면 밖으로 민다. 후: 탭 다섯 개가 제자리에 있고 글자는 더 가늘다." />
 
 **표 머리글** — 열이 움직이지 않는다. 이렇게 평온했던 적이 없다.
 
 <img src="./docs/demo-table.ko.gif" width="760" alt="표. 전: 머리글이 길어져 열이 넓어지다 마지막 열이 잘린다. 후: 열이 움직이지 않는다." />
 
-**큰 낱말 하나 (칸 테두리 표시)** — 뭉친 속을 들여다본 모습.
+**큰 낱말 하나를 쌓은 모습 (`maxRows: 3`, 칸 테두리 표시)** — 뭉친 속을 들여다본 모습.
 
 <img src="./docs/demo-word.ko.gif" width="760" alt="120px 의 「설정」. 두 글자가 각각 한 칸이고, Settings · Paramètres · Einstellungen 이 그 안에 쌓인다." />
+
+**운 좋게 잘린 낱말들 (`maxRows: 2`)** — 글자를 읽지 않고 세어서 자른다. 그런데 가끔 딱 음절 자리에 떨어진다. `암호`는 `PASS / WORD`, `MOT DE / PASSE`, `PASS / WORT`, `MẬT / KHẨU`가 된다.
+
+<img src="./docs/demo-lucky.ko.gif" width="760" alt="120px 의 「암호」를 영어, 프랑스어, 독일어, 베트남어로 바꾼다. 두 줄까지 허락하니 Password 는 PASS 위에 WORD, Mot de passe 는 MOT DE 위에 PASSE, Passwort 는 PASS 위에 WORT, Mật khẩu 는 MẬT 위에 KHẨU 로 쌓인다." />
+
+&nbsp;
 
 ## 쓰는 법
 
@@ -122,7 +155,7 @@ installPenguinLetters();
 ```js
 import { penguinLetters } from "plz-penguin-letters";
 
-const undo = penguinLetters(element, { base: "눈치", text: "perceptiveness" });
+const undo = penguinLetters(element, { base: "눈치", text: "perceptiveness", maxRows: 2 });
 ```
 
 ### React
@@ -133,46 +166,129 @@ React용 패키지는 없다. 펭귄은 짐을 가볍게 다닌다.
 useEffect(() => installPenguinLetters({ base: ko, text: messages }), [messages]);
 ```
 
+next-intl이라면 `messages`는 `useMessages()`이고, `base`는 서버 컴포넌트에서 원문 언어 파일을 내려 주면 된다.
+
 두 함수 모두 원래대로 되돌리는 함수를 돌려준다. 부르면 글자들이 다시 흩어진다.
+
+&nbsp;
+
+## 어떻게 정하나
+
+맡은 요소마다 이 순서로 정한다.
+
+1. **상자.** 원문을 그 요소의 글꼴로, 보이지 않게 놓는다. 그 상자가 자리다. 자리를 차지하는 것은 이것뿐이다.
+2. **높이.** 글자 크기는 번역의 획 높이가 원문의 획 높이와 똑같아지게 잡는다. 가장 높은 획의 위 끝부터 가장 낮은 획의 아래 끝까지다.
+3. **줄 수.** 먼저 한 줄로 해 본다. 글자를 `squeeze`보다 더 좁혀야 하고 `maxRows`가 허락하면 두 줄, 그다음 세 줄을 해 본다. 글자가 `squeeze` 밑으로 안 내려가는 가장 적은 줄 수를 고른다.
+4. **칸이냐 줄이냐.** 번역이 원문 한 글자당 네 글자를 넘으면, 원문 글자 하나가 한 칸이 되고 조각이 그 안에 쌓인다(`PERC EPT / IVEN ESS`). 그보다 적으면 칸마다 한두 글자뿐이라, 칸 없이 줄로만 쌓는다(`ENREG / ISTRER`).
+5. **폭.** 좁히는 비율은 낱말 전체가 하나를 쓴다. 가장 넓은 조각이 들어가는 값이다. 짧은 조각은 늘이지 않고 자간을 조금 벌린다(`spread`).
+6. **어느 쪽에 붙일지.** 칸에 든 조각은 칸 가운데에 둔다. 칸 없이 쌓인 줄이 원문보다 좁으면 요소를 따른다. 제목, 여백 있는 버튼, 문장 속 링크는 글 정렬(`text-align`)을 따르고, 버튼 안의 꾸밈 없는 라벨은 이웃이 있는 쪽을 따른다(아이콘 옆이면 아이콘 쪽, 혼자면 가운데).
+
+&nbsp;
+
+## 옵션
+
+옵션 없이도 돈다. 모든 옵션은 화면 전체에 적용된다.
+
+| 옵션 | 값 | 기본값 | 뜻 |
+| --- | --- | --- | --- |
+| `base`, `text` | 객체 | 없음 | 번역 파일: 원문 언어와 지금 보여 주는 언어 |
+| `pairs` | 객체 | 없음 | `{ "보이는 글": "원문" }`. 번역 파일보다 먼저다 |
+| `include` | CSS 선택자 | 버튼, 링크, 라벨, `th`, `legend`, `summary`, 제목, `role` button · tab · menuitem | 사전으로 찾아볼 요소 |
+| `exclude` | CSS 선택자 | 없음 | 이 선택자에 맞는 요소와 그 안쪽은 건드리지 않는다 |
+| `always` | boolean | `true` | 자리가 넉넉해도 뭉친다 |
+| `maxRows` | 숫자 | `1` | 쌓을 수 있는 줄 수 |
+| `rows` | 숫자 | 자동 | 줄 수를 못박는다 |
+| `squeeze` | 0 – 1 | `0.5` | 이보다 좁혀야 하면 줄을 하나 더 쌓아 본다 |
+| `fill` | boolean | `true` | 높이를 꽉 채운다. 글자가 작아지는 대신 가늘어진다 |
+| `uppercase` | boolean | `true` | 대문자로 그린다 |
+| `spread` | 숫자 (em) | `0.08` | 짧은 조각이 칸을 채우려고 벌릴 수 있는 자간 |
+| `lineGap` | 숫자 (em) | `0.08` | 줄 사이 틈 |
+| `cellGap` | 숫자 (em) | `0` | 칸 사이 틈 |
+| `down` | boolean | `false` | 한 칸을 아래로 다 읽고 다음 칸으로 간다 |
+| `debug` | boolean | `false` | 칸 테두리를 그린다 |
+
+```js
+installPenguinLetters({ base: ko, text: fr, maxRows: 2, exclude: ".editor, [contenteditable]" });
+```
+
+`penguinLetters(element, options)`는 `base`와 `text`를 글로 받고, `maxRows`부터 아래의 옵션을 같이 받는다.
+
+### 몇 줄까지 (`maxRows`)
+
+같은 낱말을 `maxRows`만 바꿔 세 번 그렸다. `약관`은 두 글자고, 독일어로는 `Allgemeine Geschäftsbedingungen` 서른한 글자다.
+
+<img src="./docs/demo-rows.ko.gif" width="760" alt="「약관」을 나란히 세 번 그리고 영어, 프랑스어, 독일어, 베트남어로 바꾼다. maxRows 1 은 아주 가는 한 줄, maxRows 2 는 두 줄, maxRows 3 은 독일어에서 세 줄이 되고 글자 폭이 거의 원래대로다." />
+
+| | `약관` → `Allgemeine Geschäftsbedingungen` | 좁힌 비율 |
+| --- | --- | --- |
+| `maxRows: 1` (기본) | `ALLGEMEINE GESCHÄFTSBEDINGUNGEN` 한 줄. 바코드처럼 보이지만 한 낱말이 한 줄에 있다 | 0.09 |
+| `maxRows: 2` | `ALLGEMEI NE GESC / HÄFTSBED INGUNGEN` | 0.35 |
+| `maxRows: 3` | `ALLGE MEINE /  GESCH ÄFTSB / EDING UNGEN` | 0.76 |
+
+줄은 글자가 아직 `squeeze`보다 가늘 때만 하나 더 쌓는다. 프랑스어 `Conditions générales`는 `maxRows: 3`을 줘도 두 줄에서 멈춘다. 두 줄에서 이미 0.59가 되기 때문이다.
+
+한 줄이 기본인 까닭은 가장 덜 놀라워서다. 줄로 쌓는 것이 이 라이브러리 이름의 유래다. 보고 싶을 때 켠다.
+
+`rows`는 고르지 않고 줄 수를 못박는다.
+
+### 얼마나 가늘게 (`squeeze`, `fill`)
+
+`squeeze`는 줄을 하나 더 쌓게 만드는 한도다. `0.5`는 "한 줄로 넣으면 원래 폭의 절반보다 가늘어질 때 두 줄을 해 본다"는 뜻이다. `maxRows: 1`이면 해 볼 다른 줄이 없으니, 그 줄이 필요한 만큼 가늘어진다.
+
+`fill`은 글자를 원문의 높이 그대로 둔다. 끄면 한도가 진짜 한도가 된다. 글자는 `squeeze`에서 좁아지기를 멈추고 대신 작아진다. 그러면 낱말이 옆의 글보다 낮아 보인다.
+
+`uppercase`가 켜져 있는 까닭은 대문자가 높이가 고르고 아래로 내려가는 획이 없어서 상자를 채우기 때문이다. 소문자면 `g`나 `y` 하나가 나머지 글자의 높이를 깎는다.
+
+### 어디를 볼지 (`include`, `exclude`, `always`)
+
+`include`는 사전으로 찾아볼 요소의 선택자다. 글을 직접 품은 요소만 맡으니, 버튼이 라벨을 한 번 더 감싸고 있으면(`<button><span>저장</span></button>`) 감싼 요소를 넣는다.
+
+```js
+installPenguinLetters({ base: ko, text: fr, include: "button, a, h1, h2, h3, span" });
+```
+
+선택자가 넓을수록 더 많이 뭉친다. `p`와 `div`를 넣으면 문장까지 잡힌다.
+
+`always: false`는 길어진 글이 이웃을 밀거나, 보이는 상자를 키우거나, 넘칠 때만 뭉친다. 오른쪽이 비어 있는 제목은 그대로 둔다.
+
+&nbsp;
 
 ## 안 뭉쳐도 되는 것들
 
 - 원문보다 넓지 않은 번역(`확인` → `OK`). 짧은 펭귄은 자유롭게 다닌다.
-- 글 말고 다른 것이 같이 든 요소(라벨 옆의 아이콘, 문장 속 링크). 얘도 뭉치게 하고 싶으면 라벨을 `<span>`으로 감싼다.
+- 글 말고 다른 것이 같이 든 요소(라벨 옆의 아이콘, 문장 속 링크). 얘도 뭉치게 하고 싶으면 라벨을 `<span>`으로 감싸고 `include`에 `span`을 넣는다.
+- 값이 끼어든 글(`{count}개`). 화면의 글이 번역 파일의 글과 달라진다.
 - `include` 밖의 요소와 `exclude` 안의 요소.
 - 서로 다른 원문 두 개에 걸리는 글(`Fermer`가 `닫기`이기도 `종료`이기도 할 때). 찍을 수는 없으니, 이런 것은 속성으로 표시한다.
 
-## 옵션
+&nbsp;
 
-뭉치는 모양은 조절할 수 있다.
+## 한 일을 확인하기
 
-| 옵션 | 기본값 | |
-| --- | --- | --- |
-| `base`, `text` | — | 번역 파일: 원문 언어와 지금 보여 주는 언어. |
-| `pairs` | — | `{ "보이는 글": "원문" }`. 번역 파일보다 먼저다. |
-| `include` | 버튼, 링크, 라벨, `th`, `legend`, `summary`, 제목, `role` button · tab · menuitem | 사전으로 찾을 자리. |
-| `exclude` | — | 건드리지 않을 영역의 선택자. |
-| `uppercase` | `true` | 대문자로 그린다. 높이가 고르고 아래로 내려가는 획이 없어서 더 빽빽하게 뭉친다. |
-| `rows` | 자동 | 줄 수. 자동이면 글자가 가장 크게 나오는 줄 수를 고른다. |
-| `maxRows` | `3` | 자동으로 고를 때의 한도. |
-| `squeeze` | `0.5` | 가로로 좁히는 한도. 이보다 좁혀야 하면 줄을 하나 더 쌓아 본다. |
-| `fill` | `true` | 원문의 높이를 꽉 채운다. 글자가 작아지는 대신 길쭉해진다. 끄면 `squeeze`까지만 좁히고 글자를 줄인다. |
-| `cellGap` | `0` | 칸 사이 틈(그린 글자 크기 대비). |
-| `lineGap` | `0.08` | 줄 사이 틈(글자 크기 대비). |
-| `spread` | `0.08` | 짧은 조각은 자간을 이만큼까지 벌려 칸을 채운다. |
-| `down` | `false` | 가로로 이어 읽지 않고, 한 칸을 아래로 다 읽은 뒤 다음 칸으로 간다. |
-| `debug` | `false` | 칸 테두리를 그린다. 누가 어디 섰는지 보인다. |
+`debug: true`는 칸마다 테두리를 그린다. 누가 어디 섰는지 보인다.
 
-`penguinLetters(element, options)`는 `base`와 `text`를 글로 받고, `uppercase`부터 아래의 배치 옵션을 같이 받는다.
+맡은 요소에는 개발자 도구에서 읽을 수 있는 표시도 붙는다.
+
+```html
+<span data-penguin-plan="2x2 69.5px 0.59">
+```
+
+칸 수 × 줄 수, 글자 크기, 좁힌 비율이다.
+
+&nbsp;
 
 ## 진지한 부분
 
 아이디어는 장난스럽다. 구현은 장난이 아니다.
 
-- **변화를 따라간다.** 나중에 생긴 요소도 처리하고, 프레임워크가 글을 다시 쓰면 다시 배치하고, 요소 크기가 바뀌거나 웹 폰트가 다 읽히면 다시 계산한다.
+- **프레임워크와 싸우지 않는다.** 원래 글 노드를 화면에서 떼지 않는다. 그래서 React가 그 글을 고치고, 그 옆에 끼우고, 지워도 터지지 않는다. 글이 바뀌면 다시 뭉친다.
+- **변화를 따라간다.** 나중에 생긴 요소도 처리하고, 요소 크기가 바뀌거나 웹 폰트가 다 읽히면 다시 계산한다.
+- **낭독기**는 번역을 평범한 낱말 하나로 읽는다. 조각은 낭독기에 숨긴다.
 - **서버 렌더링**: `document`가 없는 곳에서 부르면 아무것도 하지 않는다.
 - **테스트**: Chromium, Firefox, WebKit에서 돌린다. `Intl.Segmenter`가 필요하다.
 - **글자 수로 자른다.** 음절 자리가 아니다. `PERC / IVEN`은 사전의 하이픈 자리가 아니다. 펭귄은 하이픈을 안 쓴다.
+
+&nbsp;
 
 ## 자주 묻는 질문
 
@@ -180,7 +296,15 @@ useEffect(() => installPenguinLetters({ base: ko, text: messages }), [messages])
 제목이나 큰 버튼에서는 의외로 의도한 디자인처럼 보인다. 14px 본문이라면 디자이너에게 먼저 물어보자.
 
 **14px에서도 읽히나요?**
-글자가 아주 작아진다. 한 글자도 빠지지 않았다. 세어 봤다.
+글자가 아주 가늘어진다. 한 글자도 빠지지 않았다. 세어 봤다.
+
+&nbsp;
+
+## 변경 기록
+
+버전마다 바뀐 것은 [CHANGELOG.md](./CHANGELOG.md)에 있다(영어). 최신 버전이 맨 위다.
+
+&nbsp;
 
 ## 개발
 
@@ -190,6 +314,8 @@ npm test       # 배치 테스트(node) + 브라우저 테스트(playwright, 세
 npm run build  # dist/esm + dist/cjs, 타입 선언 포함
 npm run record # 리드미 움짤(docs/demo*.gif) 다시 만들기 — ffmpeg 필요
 ```
+
+&nbsp;
 
 ## 라이선스
 

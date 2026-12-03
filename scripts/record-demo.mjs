@@ -18,10 +18,11 @@ try {
   const browser = await chromium.launch();
   // 글자가 작아 두 배로 찍는다.
   const page = await browser.newPage({ viewport: { width: 800, height: 450 }, deviceScaleFactor: 2 });
+  // 큰 낱말 장면은 줄을 쌓는 모습을 보여 준다 — 나머지는 기본(한 줄)이다.
   const open = async (scene, base) => {
     for (let i = 0; ; i += 1) {
       try {
-        await page.goto(`http://localhost:${PORT}/index.html?shot&scene=${scene}&base=${base}`);
+        await page.goto(`http://localhost:${PORT}/index.html?shot&scene=${scene}&base=${base}&rows=${scene === "word" ? 3 : 1}`);
         break;
       } catch (error) {
         if (i > 40) throw error;

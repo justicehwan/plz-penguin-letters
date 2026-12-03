@@ -148,6 +148,8 @@
       base,
       text,
       rows: Number($("rows").value) || undefined,
+      // 놀이터의 「자동」 은 셋까지 쌓아 본다 — 라이브러리 기본은 한 줄이다.
+      maxRows: 3,
       cellGap: Number($("cellGap").value) / 100,
       lineGap: Number($("lineGap").value) / 100,
       squeeze: Number($("squeeze").value) / 100,

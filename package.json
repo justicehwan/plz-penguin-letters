@@ -1,6 +1,6 @@
 {
   "name": "plz-penguin-letters",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Huddle up plz, penguin letters. Keeps your layout intact, however long the translation gets.",
   "keywords": [
     "i18n",
@@ -46,7 +46,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
