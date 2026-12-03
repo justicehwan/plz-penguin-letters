@@ -2,7 +2,7 @@
   "name": "plz-penguin-letters",
   "version": "0.0.0",
   "private": true,
-  "description": "Huddle up plz, penguin letters. Fits a longer translation into the footprint of the original word.",
+  "description": "Huddle up plz, penguin letters. Keeps your layout intact, however long the translation gets.",
   "license": "MIT",
   "type": "module",
   "scripts": {

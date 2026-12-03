@@ -1,12 +1,20 @@
 **English** · [한국어](./README.ko.md)
 
+<div align="center">
+
+  <img src="./docs/penguin-letters.png" width="340" alt="Two rough sketches. Top: a button stretched by the word SAVE shoves its neighbour through the edge of the screen, tearing it. Bottom: the same screen intact, with SAVE stacked in two rows inside a button the same size as the others." />
+
+</div>
+
+<p align="center"><sub>Before the huddle, and after.</sub></p>
+
 <h1 align="center">Huddle up plz, penguin letters.</h1>
 
 <div align="center">
 
-  <b>Fits a longer translation into the footprint of the original word.</b><br />
-  The button was designed for <code>저장</code>. The French say <code>Enregistrer</code>. The button stays the same size.<br />
-  <sub>No dependencies · no framework needed · works with your i18n JSON as it is</sub>
+  <b>A library that keeps your layout intact, however long the translation gets.</b><br />
+  Penguins huddle against the cold. Letters huddle against a broken layout, inside the space the original word took.<br />
+  <sub>No dependencies · no framework · no letter left behind</sub>
 
 </div>
 
@@ -18,7 +26,7 @@
 
 <div align="center">
 
-  <img src="./docs/demo.gif" width="760" alt="Buttons designed in Korean, switched to English, French, German and Vietnamese. Before: the buttons grow and get cut off. With plz-penguin-letters: every button keeps its size." />
+  <img src="./docs/demo.gif" width="760" alt="Buttons designed in Korean, switched to English, French, German and Vietnamese. Before: the buttons grow and get cut off. With plz-penguin-letters: every button keeps its size, and the letters huddle." />
 
 </div>
 
@@ -31,41 +39,53 @@ npm install plz-penguin-letters
 ```js
 import { installPenguinLetters } from "plz-penguin-letters";
 import ko from "./locales/ko.json"; // the language the screens were designed in
-import fr from "./locales/fr.json"; // the language on screen now
+import fr from "./locales/fr.json"; // the long one
 
 installPenguinLetters({ base: ko, text: fr });
 ```
 
-Call it once at the top of your app. Your app code needs nothing else.
+One line at the top of your app. Your layout will never break again.
 
 ## The problem
 
-A layout is drawn around one language. Then the translation arrives, three times as long, and the button grows, the tab bar wraps, the table header pushes its column wide.
+You design a screen in one language. Everything fits. Then the German translation arrives.
 
-Penguin letters don't spread out. Each letter of the original word is a cell, and the translation huddles inside those cells — stacked in rows, narrowed a little, shrunk only as far as needed. The box the word takes up does not change by a pixel.
+`설정` was two letters. `Einstellungen` is thirteen. The button grows, the tab bar falls off the screen, the table header shoves its column into the next postcode.
+
+Most people fix this with flexible layouts, shorter copy, or a long meeting. We asked the penguins.
+
+## The penguin solution
+
+Emperor penguins survive the Antarctic winter by huddling: thousands of them, shoulder to shoulder, in a space that should not hold thousands of penguins.
+
+Letters can do that too.
+
+Each letter of the original word becomes a cell. The translation is chopped up by letter count, stacked in rows, and narrowed until it fits. The box the word takes up does not change by a single pixel.
 
 ```
 눈치          →   PERC EPT
-(2 letters)       IVEN ESS      perceptiveness, in the same box
+(2 letters)       IVEN ESS      perceptiveness, all 14 letters present
 ```
 
-## More examples
+Not one letter is dropped, and not one pixel moves.
 
-**Tabs**
+## More huddles
 
-<img src="./docs/demo-tabs.gif" width="760" alt="A tab bar. Before: longer translations push the last tabs off the edge. After: all five tabs stay where they were." />
+**Tabs** — five tabs before, five tabs after. `Benachrichtigungen` is in there too, all 18 letters.
 
-**Table headers**
+<img src="./docs/demo-tabs.gif" width="760" alt="A tab bar. Before: longer translations push the last tabs off the edge. After: all five tabs stay where they were, in much smaller letters." />
+
+**Table headers** — the columns have not moved. They have never been so calm.
 
 <img src="./docs/demo-table.gif" width="760" alt="A table. Before: longer headers widen the columns until the last one is cut off. After: the columns do not move." />
 
-**One big word, with the cells outlined**
+**One big word, with the cells outlined** — a look inside the huddle.
 
 <img src="./docs/demo-word.gif" width="760" alt="The word 설정 at 120px. Each of its two letters is a cell, and Settings, Paramètres and Einstellungen are stacked inside them." />
 
 ## Usage
 
-There are three ways to say what the original word was. Use whichever fits.
+There are three ways to tell it what the original word was.
 
 ### 1. Translation files
 
@@ -75,11 +95,11 @@ installPenguinLetters({ base: ko, text: fr });
 
 The two files are matched by key (nested keys are fine). When a button shows `Enregistrer` and the same key in `ko.json` says `저장`, the button gets the footprint of `저장`.
 
-When the language changes, call it again with the new file. The previous install is removed by itself.
+When the language changes, call it again with the new file. The previous install cleans up after itself.
 
 ### 2. Pairs
 
-No translation files? Give the pairs yourself — shown text on the left, original on the right.
+No translation files? Hand over the pairs yourself — shown text on the left, original on the right.
 
 ```js
 installPenguinLetters({ pairs: { "Save changes": "저장", Settings: "설정" } });
@@ -107,22 +127,24 @@ const undo = penguinLetters(element, { base: "눈치", text: "perceptiveness" })
 
 ### React
 
-There is no React package, because none is needed.
+There is no React package. Penguins travel light.
 
 ```tsx
 useEffect(() => installPenguinLetters({ base: ko, text: messages }), [messages]);
 ```
 
-Both functions return a function that puts everything back.
+Both functions return a function that puts everything back and lets the letters spread out again.
 
-## What it leaves alone
+## Who gets to roam free
 
-- A translation that is not wider than the original (`확인` → `OK`).
-- Elements with anything other than plain text inside (an icon next to the label, a link inside a sentence). Wrap the label in a `<span>` if you want it handled.
+- A translation that is not wider than the original (`확인` → `OK`). Short penguins roam free.
+- Elements with anything other than plain text inside (an icon next to the label, a link inside a sentence). Wrap the label in a `<span>` if you want it huddled too.
 - Anything outside `include`, and anything inside `exclude`.
-- A text that maps to two different originals (`Fermer` for both `닫기` and `종료`). Mark those with the attribute.
+- A text that maps to two different originals (`Fermer` for both `닫기` and `종료`). It can't guess; mark those with the attribute.
 
 ## Options
+
+Every huddle can be tuned.
 
 | Option | Default | |
 | --- | --- | --- |
@@ -130,25 +152,35 @@ Both functions return a function that puts everything back.
 | `pairs` | — | `{ "shown text": "original" }`. Wins over the files. |
 | `include` | buttons, links, labels, `th`, `legend`, `summary`, headings, `role` button · tab · menuitem | Where to look when matching by dictionary. |
 | `exclude` | — | Selector for areas to leave alone. |
-| `uppercase` | `true` | Draws in capitals — even heights and no descenders, so stacked rows fill the box. |
+| `uppercase` | `true` | Draws in capitals — even heights and no descenders, so the huddle is tighter. |
 | `rows` | auto | Number of rows. Auto picks the one that gives the largest letters. |
 | `maxRows` | `3` | Limit for auto. |
-| `squeeze` | `0.5` | How far letters may be narrowed. Past this, they get smaller instead. |
+| `squeeze` | `0.5` | How narrow letters may get before another row is tried. |
+| `fill` | `true` | Fills the full height of the original: letters get tall and thin instead of small. Turn it off to stop narrowing at `squeeze` and shrink instead. |
 | `cellGap` | `0` | Gap between cells, in em of the drawn size. |
 | `lineGap` | `0.08` | Gap between rows, in em. |
 | `spread` | `0.08` | Short pieces get up to this much letter-spacing to fill their cell. |
 | `down` | `false` | Read down each cell before moving to the next, instead of across. |
-| `debug` | `false` | Outlines the cells. |
+| `debug` | `false` | Outlines the cells, so you can see who stands where. |
 
 `penguinLetters(element, options)` takes `base` and `text` as strings, plus the layout options from `uppercase` down.
 
-## Things to know
+## The serious part
 
-- **Screen readers** get the translation as one normal word. The stacked pieces are hidden from them.
-- **Words are cut by letter count**, not by syllable. `PERC / IVEN` is not where a dictionary would hyphenate.
-- **It follows changes.** Elements added later are picked up, text rewritten by your framework is laid out again, and the layout is recalculated when the element is resized or a web font finishes loading.
+The idea is playful. The implementation is not kidding.
+
+- **It follows changes.** Elements added later are picked up, text rewritten by your framework is laid out again, and everything is recalculated when the element is resized or a web font finishes loading.
 - **Server rendering**: calling it where there is no `document` does nothing.
-- **Browsers**: tested on Chromium, Firefox and WebKit. Needs `Intl.Segmenter`.
+- **Tested** on Chromium, Firefox and WebKit, Needs `Intl.Segmenter`.
+- **Words are cut by letter count**, not by syllable. `PERC / IVEN` is not where a dictionary would hyphenate. Penguins do not hyphenate.
+
+## FAQ
+
+**Should I use this in production?**
+On a headline or a big button, it looks surprisingly intentional. On 14px body text, ask your designer first.
+
+**Is it readable at 14px?**
+The letters get very small. They are all there. We counted.
 
 ## Development
 
@@ -161,4 +193,4 @@ npm run record # re-record the README GIFs (docs/demo*.gif) — needs ffmpeg
 
 ## License
 
-MIT
+MIT. No penguins were squeezed. The letters volunteered.
