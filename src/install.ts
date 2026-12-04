@@ -51,12 +51,26 @@ function flatten(dictionary: Dictionary, prefix = "", out = new Map<string, stri
   return out;
 }
 
-/** 「넣을 글 → 원문」 사전. 같은 글이 서로 다른 원문에 걸리면 어느 쪽인지 알 수 없다 — null 로 두고 건너뛴다. */
+/** 값이 끼어드는 자리 — `{count}` 처럼 이름만 든 것. */
+const SLOT = /\{(\w+)\}/g;
+/** 이름만 든 자리 말고는 중괄호·태그가 없는가 — 복수형·선택(`{count, plural, …}`)이나 서식 태그(`<b>`)가 든 문구는 풀지 못한다. */
+const simple = (message: string) => !/[{}<]/.test(message.replace(SLOT, ""));
+
+/**
+ * 「넣을 글 → 원문」 을 찾는 함수. 같은 글이 서로 다른 원문에 걸리면 어느 쪽인지 알 수 없다 — null 을 돌려주고 건너뛴다.
+ * 값이 끼어드는 문구(`{count} items`)는 화면의 글(`3 items`)에서 값을 읽어, 원문의 같은 이름 자리에 넣는다(`{count}개` → `3개`).
+ */
 function pairsOf({ base, text, pairs }: InstallOptions) {
   const bases = new Map<string, string | null>();
-  const add = (shown: string, origin: string) => {
+  const shapes: { shape: RegExp; names: string[]; origin: string }[] = [];
+  const add = (shown: string, origin: string, wins = false) => {
     if (shown === origin) return;
-    bases.set(shown, bases.has(shown) && bases.get(shown) !== origin ? null : origin);
+    if (!shown.includes("{")) return void bases.set(shown, !wins && bases.has(shown) && bases.get(shown) !== origin ? null : origin);
+    const names = [...shown.matchAll(SLOT)].map((slot) => slot[1]);
+    // 글자가 하나도 없는 문구(`{name}`)는 무엇에나 맞아 버린다 — 뺀다.
+    if (names.length === 0 || !simple(shown) || !simple(origin) || !shown.replace(SLOT, "").trim()) return;
+    const parts = shown.split(SLOT).map((part, i) => (i % 2 ? "(.+?)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    shapes.push({ shape: new RegExp(`^${parts.join("")}$`), names, origin });
   };
   if (base && text) {
     const origins = flatten(base);
@@ -66,9 +80,29 @@ function pairsOf({ base, text, pairs }: InstallOptions) {
     }
   }
   // 직접 준 짝이 번역 파일을 이긴다.
-  for (const [shown, origin] of Object.entries(pairs ?? {})) bases.set(shown.trim(), origin.trim());
+  for (const [shown, origin] of Object.entries(pairs ?? {})) add(shown.trim(), origin.trim(), true);
+  /** 값이 든 문구로 푼 결과 — 화면이 바뀔 때마다 같은 글을 다시 맞춰 보지 않는다. */
+  const solved = new Map<string, string | null | undefined>();
 
-  return bases;
+  return (shown: string) => {
+    if (bases.has(shown)) return bases.get(shown);
+    if (shapes.length === 0) return undefined;
+    if (!solved.has(shown)) {
+      // ponytail: 값이 든 문구를 차례로 다 맞춰 본다 — 그런 문구가 수천이면 앞머리 글자로 묶어 줄인다.
+      const found = new Set<string>();
+      for (const { shape, names, origin } of shapes) {
+        const match = shape.exec(shown);
+        if (!match) continue;
+        const values = new Map(names.map((name, i) => [name, match[i + 1]]));
+        // 원문에만 있는 자리는 채울 값이 없다.
+        if ([...origin.matchAll(SLOT)].every((slot) => values.has(slot[1]))) found.add(origin.replace(SLOT, (_, name: string) => values.get(name) ?? ""));
+      }
+      if (solved.size > 2000) solved.clear();
+      solved.set(shown, found.size === 1 ? [...found][0] : found.size > 1 ? null : undefined);
+    }
+
+    return solved.get(shown);
+  };
 }
 
 /** 틀린 선택자는 없는 것으로 친다 — 선택자 오타 하나로 화면 전체가 죽지 않게. */
@@ -130,7 +164,7 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
   if (typeof document === "undefined" || typeof MutationObserver === "undefined") return () => {};
   stop?.();
   const { base: _base, text: _text, pairs: _pairs, include, exclude, always = true, ...rest } = options;
-  const bases = pairsOf(options);
+  const baseOf = pairsOf(options);
   const wanted = validSelector(include) || INCLUDE;
   const skipped = validSelector(exclude);
   /** 맡은 요소 — 그때 넣은 글과 걷는 함수. */
@@ -152,7 +186,7 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
     if (el.childNodes.length !== 1 || el.firstChild?.nodeType !== Node.TEXT_NODE) return;
     const text = (el.textContent ?? "").trim();
     const marked = el.getAttribute(ATTRIBUTE)?.trim();
-    const base = marked || (el.matches(wanted) ? bases.get(text) : undefined);
+    const base = marked || (el.matches(wanted) ? baseOf(text) : undefined);
     if (!base || !text || base === text) return;
     if (!marked) {
       // 사전으로 찾은 글은 원문보다 넓을 때만 넣는다 — 원문 자리에 그냥 들어가면 그대로 둔다.
@@ -165,7 +199,12 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
     }
     handled.set(el, { text, undo: penguinLetters(el, { ...rest, base, text }) });
   };
-  // ponytail: 화면이 바뀔 때마다 문서 전체에서 선택자로 다시 찾는다(한 프레임에 한 번) — 느려지면 바뀐 자리만 본다.
+  const candidates = `[${ATTRIBUTE}], ${wanted}`;
+  /** 바뀐 자리들 — 다음 프레임에 그 요소와 안쪽만 다시 본다. `everything` 이면 문서 전체를 본다(처음 · 창 크기가 바뀐 뒤). */
+  const dirty = new Set<Element>();
+  let everything = true;
+  /** 바뀐 자리가 이보다 많으면 하나씩 보느니 문서 전체를 한 번 훑는다. */
+  const MANY = 50;
   const scan = () => {
     frame = 0;
     for (const el of handled.keys()) {
@@ -173,16 +212,30 @@ export function installPenguinLetters(options: InstallOptions = {}): () => void 
       handled.get(el)?.undo();
       handled.delete(el);
     }
-    for (const el of document.querySelectorAll<HTMLElement>(`[${ATTRIBUTE}], ${wanted}`)) visit(el);
+    const roots = everything || dirty.size > MANY ? [document.body] : [...dirty];
+    everything = false;
+    dirty.clear();
+    for (const root of roots) {
+      // 화면에서 빠졌거나 제외한 영역 안이면 볼 것이 없다 — 채팅처럼 글이 계속 흘러나오는 영역을 `exclude` 로 빼면 거기서는 일하지 않는다.
+      if (!root.isConnected || (skipped && root.closest(skipped))) continue;
+      if (root instanceof HTMLElement && root.matches(candidates)) visit(root);
+      for (const el of root.querySelectorAll<HTMLElement>(candidates)) visit(el);
+    }
   };
   let frame = 0;
-  // 넣으면서 바꾼 것도 변화로 잡히지만, 다시 찾아도 이미 맡은 요소는 건너뛰어 되풀이되지 않는다.
-  const observer = new MutationObserver(() => {
-    frame ||= requestAnimationFrame(scan);
+  // 넣으면서 바꾼 것도 변화로 잡히지만, 다시 봐도 이미 맡은 요소는 건너뛰어 되풀이되지 않는다.
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      // 넣어 둔 상자 속에서 생긴 변화는 우리가 그린 것이다.
+      if (target && !target.closest(`[${PLAN_ATTRIBUTE}]`)) dirty.add(target);
+    }
+    if (dirty.size > 0) frame ||= requestAnimationFrame(scan);
   });
   // 창이 좁아지면 넉넉하던 자리가 모자랄 수 있다 — 처음부터 다시 본다.
   const resized = () => {
     spacious = new WeakMap();
+    everything = true;
     frame ||= requestAnimationFrame(scan);
   };
   const boot = () => {

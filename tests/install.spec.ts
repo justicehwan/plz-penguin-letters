@@ -8,8 +8,8 @@ declare global {
 }
 
 /** 번역 파일 둘 — 중첩된 키, 원문보다 짧은 번역(OK), 서로 다른 원문에 걸린 같은 글(Fermer)이 들어 있다. */
-const KO = { common: { save: "저장", ok: "확인했습니다", close: "닫기", quit: "종료" } };
-const FR = { common: { save: "Enregistrer", ok: "OK", close: "Fermer", quit: "Fermer" } };
+const KO = { common: { save: "저장", ok: "확인했습니다", close: "닫기", quit: "종료" }, picked: "{count}개 선택", files: "{count, plural, other {파일 #개}}", bold: "<b>{name}</b> 님" };
+const FR = { common: { save: "Enregistrer", ok: "OK", close: "Fermer", quit: "Fermer" }, picked: "{count} éléments sélectionnés", files: "{count, plural, one {# fichier} other {# fichiers}}", bold: "Bonjour <b>{name}</b>" };
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/tests/install.html");
@@ -84,6 +84,43 @@ test("넣어 둔 상자의 속은 다시 넣지 않는다 — 대상에 span 을
   // 한 프레임 뒤에 다시 훑어도 상자 안에 상자가 생기지 않는다.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(page.locator("[data-penguin-plan] [data-penguin-plan]")).toHaveCount(0);
+});
+
+test("값이 끼어드는 문구는 화면의 글에서 값을 읽어 원문에 넣는다 — 복수형·서식이 든 문구는 건너뛴다", async ({ page }) => {
+  await page.evaluate(() => (document.getElementById("later")!.innerHTML = '<button id="picked">12 éléments sélectionnés</button> <button id="files">3 fichiers</button>'));
+  await install(page);
+  await expect(boxed(page, "picked")).toHaveCount(1);
+  // 상자의 자리는 값을 넣은 원문이다.
+  await expect(page.locator("#picked > [data-penguin-plan] > :first-child")).toHaveText("12개 선택");
+  await expect(boxed(page, "files")).toHaveCount(0);
+  // 값이 바뀌면 새 값으로 다시 넣는다.
+  await page.evaluate(() => (document.getElementById("picked")!.firstChild as Text).data = "7 éléments sélectionnés");
+  await expect(page.locator("#picked > [data-penguin-plan] > :first-child")).toHaveText("7개 선택");
+});
+
+test("바뀐 자리만 다시 본다 — 글이 계속 흘러나와도 문서 전체를 훑지 않는다", async ({ page }) => {
+  await install(page);
+  await expect(boxed(page, "save")).toHaveCount(1);
+  const searched = await page.evaluate(async () => {
+    // 문서 전체를 훑으면 `body` 에서 찾는다 — 그 횟수를 센다.
+    let whole = 0;
+    const find = document.body.querySelectorAll.bind(document.body);
+    document.body.querySelectorAll = ((selector: string) => ((whole += 1), find(selector))) as typeof document.body.querySelectorAll;
+    const para = document.getElementById("para")!;
+    para.textContent = "";
+    para.append("");
+    for (let i = 0; i < 20; i += 1) {
+      (para.firstChild as Text).data += "글";
+      await new Promise((done) => requestAnimationFrame(done));
+    }
+    // 그래도 그 사이에 생긴 요소는 놓치지 않는다.
+    document.getElementById("later")!.innerHTML = '<button id="fresh">Enregistrer</button>';
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+    return whole;
+  });
+  expect(searched).toBe(0);
+  await expect(boxed(page, "fresh")).toHaveCount(1);
 });
 
 test("글 노드를 떼지 않는다 — 프레임워크가 쥔 글 노드를 고치거나 그 앞에 끼워도 터지지 않는다", async ({ page }) => {

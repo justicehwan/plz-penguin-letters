@@ -130,6 +130,8 @@ The two files are matched by key (nested keys are fine). When a button shows `En
 
 When the language changes, call it again with the new file. The previous install cleans up after itself.
 
+Messages with values in them work too. If the screen says `12 éléments sélectionnés`, the files say `{count} éléments sélectionnés` and `{count} selected`, it reads the `12` off the screen and uses `12 selected` as the footprint.
+
 ### 2. Pairs
 
 No translation files? Hand over the pairs yourself — shown text on the left, original on the right.
@@ -257,7 +259,7 @@ The wider the selector, the more gets huddled. `p` and `div` will catch whole se
 
 - A translation that is not wider than the original (`Cancel` → `Hủy`). Short penguins roam free.
 - Elements with anything other than plain text inside (an icon next to the label, a link inside a sentence). Wrap the label in a `<span>` and add `span` to `include` if you want it huddled too.
-- Text with values in it (`{count} items`). The text on screen no longer matches the file.
+- Plural, select and rich-text messages (`{count, plural, …}`, `<b>{name}</b>`). It can't work out which branch is on screen; mark those with the attribute.
 - Anything outside `include`, and anything inside `exclude`.
 - A text that maps to two different originals (`Fermer` for both `Close` and `Quit`). It can't guess; mark those with the attribute.
 
@@ -282,7 +284,7 @@ That is cells × rows, the font size, and the narrowing ratio.
 The idea is playful. The implementation is not kidding.
 
 - **It does not fight your framework.** The original text node stays in the page, so React can keep updating it, inserting next to it and removing it. When the text changes, the huddle is redone.
-- **It follows changes.** Elements added later are picked up, and everything is recalculated when the element is resized or a web font finishes loading.
+- **It follows changes, and only the changes.** Elements added later are picked up, and a huddle is recalculated when its element is resized or a web font finishes loading. When something changes it looks at that spot only, so text streaming into a chat does not make it search the whole page. Put such areas in `exclude` and it does nothing for them at all.
 - **Screen readers** get the translation as one normal word. The pieces are hidden from them.
 - **Server rendering**: calling it where there is no `document` does nothing.
 - **Tested** on Chromium, Firefox and WebKit. Needs `Intl.Segmenter`.

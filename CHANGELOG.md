@@ -2,6 +2,16 @@
 
 Changes that affect people using the library. The newest version is at the top.
 
+## 0.3.0 - 2026-12-04
+
+### Added
+
+- **Messages with values in them.** A message like `{count} items` never matched, because the screen says `3 items`. The library now reads the value off the screen and puts it into the original (`{count}개` → `3개`). Only plain `{name}` slots are handled: plural and select messages (`{count, plural, …}`) and rich-text tags (`<b>`) are still skipped, and can be marked with the `data-penguin-letters` attribute instead.
+
+### Changed
+
+- **It only looks at what changed.** Every change anywhere on the page used to trigger a search of the whole document on the next frame, so a page with text streaming in (a chat answer, a log) searched everything up to 60 times a second. It now checks only the elements that changed and what is inside them, and does nothing at all for changes inside an `exclude`d area.
+
 ## 0.2.0 - 2026-12-03
 
 ### Fixed
